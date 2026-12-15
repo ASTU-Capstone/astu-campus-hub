@@ -1,0 +1,377 @@
+import express from 'express';
+import { getDb } from '../db/database.js';
+import { authenticate, authorizeRoles, optionalAuth } from '../middleware/auth.js';
+import { logActivity } from '../services/audit.js';
+import { notifyOnPublish, notifyAuthorReview } from '../services/notifications.js';
+
+const router = express.Router();
+
+const BASE_SELECT = `
+  SELECT a.*,
+         c.name AS category_name, c.slug AS category_slug, c.color AS category_color,
+         d.name AS department_name, d.code AS department_code,
+         author.full_name AS author_name, author.university_id AS author_university_id,
+         reviewer.full_name AS reviewer_name
+  FROM announcements a
+  JOIN categories c ON a.category_id = c.id
+  JOIN departments d ON a.department_id = d.id
+  JOIN users author ON a.author_id = author.id
+  LEFT JOIN users reviewer ON a.reviewer_id = reviewer.id
+`;
+
+router.get('/', optionalAuth, async (req, res, next) => {
+  try {
+    const {
+      q,
+      categoryId,
+      departmentId,
+      status,
+      mine,
+      importantOnly,
+      upcomingOnly,
+      fromDate,
+      toDate,
+    } = req.query;
+
+    const conditions = [];
+    const params = [];
+
+    const user = req.user;
+    const isAdmin = user?.role === 'admin';
+
+    if (mine === 'true' && user) {
+      conditions.push('a.author_id = ?');
+      params.push(user.id);
+      if (status) {
+        conditions.push('a.status = ?');
+        params.push(status);
+      }
+    } else if (isAdmin && status && status !== 'all') {
+      conditions.push('a.status = ?');
+      params.push(status);
+    } else if (isAdmin && status === 'all') {
+      // no status filter
+    } else {
+      // Default public/student view: ONLY verified published official notices
+      conditions.push("a.status = 'published'");
+    }
+
+    if (q && String(q).trim()) {
+      const pattern = `%${String(q).trim()}%`;
+      conditions.push('(LOWER(a.title) LIKE LOWER(?) OR LOWER(a.description) LIKE LOWER(?) OR LOWER(a.source_office) LIKE LOWER(?))');
+      params.push(pattern, pattern, pattern);
+    }
+
+    if (categoryId) {
+      conditions.push('a.category_id = ?');
+      params.push(Number(categoryId));
+    }
+
+    if (departmentId) {
+      conditions.push('a.department_id = ?');
+      params.push(Number(departmentId));
+    }
+
+    if (importantOnly === 'true') {
+      conditions.push('a.is_important = 1');
+    }
+
+    if (upcomingOnly === 'true') {
+      const nowIso = new Date().toISOString();
+      conditions.push('((a.deadline_date IS NOT NULL AND a.deadline_date >= ?) OR (a.event_date IS NOT NULL AND a.event_date >= ?))');
+      params.push(nowIso, nowIso);
+    }
+
+    if (fromDate) {
+      conditions.push('COALESCE(a.publication_date, a.created_at) >= ?');
+      params.push(new Date(fromDate).toISOString());
+    }
+
+    if (toDate) {
+      const end = new Date(toDate);
+      end.setHours(23, 59, 59, 999);
+      conditions.push('COALESCE(a.publication_date, a.created_at) <= ?');
+      params.push(end.toISOString());
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const sql = `${BASE_SELECT} ${whereClause} ORDER BY a.is_important DESC, COALESCE(a.publication_date, a.created_at) DESC`;
+
+    const db = getDb();
+    const rows = await db.query(sql, params);
+    res.json({ announcements: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/:id', optionalAuth, async (req, res, next) => {
+  try {
+    const db = getDb();
+    const notice = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [Number(req.params.id)]);
+    if (!notice) {
+      return res.status(404).json({ error: 'Announcement not found.' });
+    }
+
+    const user = req.user;
+    const canViewUnpublished =
+      user &&
+      (user.role === 'admin' ||
+        user.id === notice.author_id);
+
+    if (notice.status !== 'published' && !canViewUnpublished) {
+      return res.status(403).json({ error: 'You do not have permission to view this unverified announcement.' });
+    }
+
+    res.json({ announcement: notice });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req, res, next) => {
+  try {
+    const {
+      title,
+      description,
+      category_id,
+      department_id,
+      source_office,
+      is_important,
+      deadline_date,
+      event_date,
+    } = req.body || {};
+
+    if (!title || !description || !category_id || !department_id) {
+      return res.status(400).json({
+        error: 'Title, description, category, and department are required.',
+      });
+    }
+
+    const db = getDb();
+    const dept = await db.get('SELECT id, name FROM departments WHERE id = ?', [Number(department_id)]);
+    if (!dept) return res.status(400).json({ error: 'Invalid department.' });
+
+    const cat = await db.get('SELECT id FROM categories WHERE id = ?', [Number(category_id)]);
+    if (!cat) return res.status(400).json({ error: 'Invalid category.' });
+
+    const office = (source_office && String(source_office).trim()) || dept.name;
+    // Submitted announcements always start in 'pending' status until approved (Section 3.3.4)
+    const result = await db.insert(
+      `INSERT INTO announcements (
+        title, description, category_id, department_id, author_id, source_office,
+        status, is_important, deadline_date, event_date
+      ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      [
+        String(title).trim(),
+        String(description).trim(),
+        Number(category_id),
+        Number(department_id),
+        req.user.id,
+        office,
+        is_important ? 1 : 0,
+        deadline_date || null,
+        event_date || null,
+      ]
+    );
+
+    const created = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [result.lastInsertRowid]);
+    await logActivity({
+      userId: req.user.id,
+      action: 'announcement_submitted',
+      entityType: 'announcement',
+      entityId: created.id,
+      details: `Submitted "${created.title}" for verification`,
+    });
+
+    res.status(201).json({ announcement: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const db = getDb();
+    const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
+
+    if (req.user.role === 'publisher' && existing.author_id !== req.user.id) {
+      return res.status(403).json({ error: 'Publishers can only edit their own announcements.' });
+    }
+    if (req.user.role === 'publisher' && !['pending', 'rejected'].includes(existing.status)) {
+      return res.status(400).json({ error: 'Only pending or rejected announcements can be edited.' });
+    }
+
+    const {
+      title,
+      description,
+      category_id,
+      department_id,
+      source_office,
+      is_important,
+      deadline_date,
+      event_date,
+    } = req.body || {};
+
+    const nextStatus = req.user.role === 'publisher'
+      ? 'pending'
+      : ['pending', 'rejected'].includes(existing.status) ? 'pending' : existing.status;
+
+    await db.run(
+      `UPDATE announcements
+       SET title = ?,
+           description = ?,
+           category_id = ?,
+           department_id = ?,
+           source_office = ?,
+           is_important = ?,
+           deadline_date = ?,
+           event_date = ?,
+           status = ?,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [
+        title !== undefined ? String(title).trim() : existing.title,
+        description !== undefined ? String(description).trim() : existing.description,
+        category_id !== undefined ? Number(category_id) : existing.category_id,
+        department_id !== undefined ? Number(department_id) : existing.department_id,
+        source_office !== undefined ? String(source_office).trim() : existing.source_office,
+        is_important !== undefined ? (is_important ? 1 : 0) : existing.is_important,
+        deadline_date !== undefined ? (deadline_date || null) : existing.deadline_date,
+        event_date !== undefined ? (event_date || null) : existing.event_date,
+        nextStatus,
+        id,
+      ]
+    );
+
+    const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
+    await logActivity({
+      userId: req.user.id,
+      action: 'announcement_edited',
+      entityType: 'announcement',
+      entityId: id,
+      details: `Updated "${updated.title}"`,
+    });
+
+    res.json({ announcement: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/withdraw', authenticate, authorizeRoles('publisher', 'admin'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const db = getDb();
+    const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
+
+    if (req.user.role === 'publisher' && existing.author_id !== req.user.id) {
+      return res.status(403).json({ error: 'Publishers can only withdraw their own announcements.' });
+    }
+
+    await db.run(
+      `UPDATE announcements SET status = 'withdrawn', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [id]
+    );
+
+    await logActivity({
+      userId: req.user.id,
+      action: 'announcement_withdrawn',
+      entityType: 'announcement',
+      entityId: id,
+      details: `Withdrew "${existing.title}"`,
+    });
+
+    const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
+    res.json({ announcement: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/review', authenticate, authorizeRoles('admin'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { decision, review_note } = req.body || {};
+    if (!['approve', 'reject'].includes(decision)) {
+      return res.status(400).json({ error: "Decision must be 'approve' or 'reject'." });
+    }
+
+    if (decision === 'reject' && (!review_note || !String(review_note).trim())) {
+      return res.status(400).json({ error: 'A review note is required when rejecting an announcement.' });
+    }
+
+    const db = getDb();
+    const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
+
+    const nowIso = new Date().toISOString();
+    const nextStatus = decision === 'approve' ? 'published' : 'rejected';
+
+    await db.run(
+      `UPDATE announcements
+       SET status = ?,
+           reviewer_id = ?,
+           review_note = ?,
+           reviewed_at = ?,
+           publication_date = CASE WHEN ? = 'published' THEN ? ELSE publication_date END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [nextStatus, req.user.id, review_note ? String(review_note).trim() : null, nowIso, nextStatus, nowIso, id]
+    );
+
+    const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
+
+    await logActivity({
+      userId: req.user.id,
+      action: decision === 'approve' ? 'announcement_approved' : 'announcement_rejected',
+      entityType: 'announcement',
+      entityId: id,
+      details:
+        decision === 'approve'
+          ? `Approved and published "${updated.title}"`
+          : `Rejected "${updated.title}": ${review_note}`,
+    });
+
+    await notifyAuthorReview(updated, nextStatus, review_note);
+    if (nextStatus === 'published') {
+      await notifyOnPublish(updated);
+    }
+
+    res.json({ announcement: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/archive', authenticate, authorizeRoles('admin'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const db = getDb();
+    const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
+
+    await db.run(
+      `UPDATE announcements SET status = 'archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [id]
+    );
+
+    await logActivity({
+      userId: req.user.id,
+      action: 'announcement_archived',
+      entityType: 'announcement',
+      entityId: id,
+      details: `Archived "${existing.title}"`,
+    });
+
+    const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
+    res.json({ announcement: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
