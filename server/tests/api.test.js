@@ -168,12 +168,11 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
     assert.equal(updateRes.status, 400);
   });
 
-  it('supports publisher submit -> admin approve -> publish -> notification workflow', async () => {
+  it('allows publisher to publish directly without admin approval, edit, and trigger notifications', async () => {
     const publisherToken = await loginAs('publisher@astu.edu.et');
-    const adminToken = await loginAs('admin@astu.edu.et');
     const studentToken = await loginAs('student@astu.edu.et');
 
-    // A publisher submits a new important announcement.
+    // A publisher creates an important announcement and it publishes immediately without admin approval.
     const submitRes = await api('/api/announcements', {
       method: 'POST',
       headers: { Authorization: `Bearer ${publisherToken}` },
@@ -186,36 +185,34 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
       }),
     });
     assert.equal(submitRes.status, 201);
-    assert.equal(submitRes.data.announcement.status, 'pending');
+    assert.equal(submitRes.data.announcement.status, 'published');
+    assert.ok(submitRes.data.announcement.publication_date);
     const newId = submitRes.data.announcement.id;
 
-    // Verify student cannot see pending announcement
-    const hiddenRes = await api(`/api/announcements/${newId}`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
-    assert.equal(hiddenRes.status, 403);
-
-    // Only an administrator verifies and approves it.
-    const approveRes = await api(`/api/announcements/${newId}/review`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${adminToken}` },
-      body: JSON.stringify({ decision: 'approve', review_note: 'Verified with ICT center.' }),
-    });
-    assert.equal(approveRes.status, 200);
-    assert.equal(approveRes.data.announcement.status, 'published');
-    assert.ok(approveRes.data.announcement.publication_date);
-
-    // Student can now see it and received a notification
+    // Student can see it immediately and received a notification right away
     const visibleRes = await api(`/api/announcements/${newId}`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert.equal(visibleRes.status, 200);
+    assert.equal(visibleRes.data.announcement.status, 'published');
 
     const notifRes = await api('/api/notifications', {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert.equal(notifRes.status, 200);
     assert.ok(notifRes.data.notifications.some((n) => n.announcement_id === newId));
+
+    // Publisher can edit their published announcement directly and keep it published
+    const editRes = await api(`/api/announcements/${newId}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${publisherToken}` },
+      body: JSON.stringify({
+        title: 'Campus Wi-Fi Maintenance Window (Updated)',
+      }),
+    });
+    assert.equal(editRes.status, 200);
+    assert.equal(editRes.data.announcement.title, 'Campus Wi-Fi Maintenance Window (Updated)');
+    assert.equal(editRes.data.announcement.status, 'published');
   });
 
   it('supports keyword search and department/category filtering', async () => {

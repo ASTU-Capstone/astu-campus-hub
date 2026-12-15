@@ -187,7 +187,8 @@ export default function LandingPage({
           <span className="section-eyebrow">Controlled Publication Workflow</span>
           <h2>Built to Eliminate Misinformation on Campus</h2>
           <p>
-            Publishers submit notices for administrator review before they reach students.
+            Authorized department publishers publish official announcements directly so updates
+            reach students immediately without delays.
           </p>
         </div>
 
@@ -196,11 +197,11 @@ export default function LandingPage({
             <div className="feature-icon">
               <FilePlus2 size={22} />
             </div>
-            <div className="step-number">Step 01 • Publisher</div>
-            <h3>Official Notice Submission</h3>
+            <div className="step-number">Step 01 • Direct Publishing</div>
+            <h3>Authorized Department Publishing</h3>
             <p>
-              Publishers submit notices on behalf of university departments, with clear source
-              attribution, deadlines, and event details.
+              Verified department publishers publish official notices directly with source
+              attribution, deadlines, and event details — no approval bottleneck.
             </p>
           </div>
 
@@ -208,11 +209,11 @@ export default function LandingPage({
             <div className="feature-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
               <ClipboardCheck size={22} />
             </div>
-            <div className="step-number" style={{ color: '#059669' }}>Step 02 • Verification</div>
-            <h3>Administrator Approval</h3>
+            <div className="step-number" style={{ color: '#059669' }}>Step 02 • Accountability</div>
+            <h3>Verified Source &amp; Audit Trail</h3>
             <p>
-              Notices remain pending until an administrator verifies their accuracy and
-              authenticity, keeping unofficial or outdated messages from going live.
+              Every published announcement carries its publisher identity, issuing office, and
+              timestamp logged for full administrative accountability.
             </p>
           </div>
 
@@ -296,8 +297,8 @@ export default function LandingPage({
           <span className="section-eyebrow">Three Account Types</span>
           <h2>Clear Roles Across the Campus</h2>
           <p>
-            Students access verified information, publishers submit notices, and administrators
-            review content and manage the portal.
+            Students access verified information, publishers publish notices directly, and
+            administrators manage accounts, taxonomy, and portal activity.
           </p>
         </div>
 
@@ -319,8 +320,8 @@ export default function LandingPage({
             </div>
             <h3>Publishers</h3>
             <p>
-              Submit official department notices, track their approval status, and update pending
-              submissions.
+              Publish official department notices directly to students, edit live updates, and
+              withdraw outdated announcements anytime.
             </p>
           </div>
 
@@ -330,8 +331,8 @@ export default function LandingPage({
             </div>
             <h3>Administrators</h3>
             <p>
-              Review and approve notices, manage accounts and departments, and monitor portal
-              activity.
+              Manage accounts and roles, configure departments and categories, archive notices,
+              and monitor portal activity logs.
             </p>
           </div>
         </div>

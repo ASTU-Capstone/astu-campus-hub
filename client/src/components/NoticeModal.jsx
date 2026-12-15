@@ -57,7 +57,7 @@ export default function NoticeModal({ notice, onClose }) {
             <div>{notice.source_office} ({notice.department_name}{notice.college_name ? `, ${notice.college_name}` : ''})</div>
           </div>
           <div>
-            <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Submitted By:</strong>
+            <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Published By:</strong>
             <div>{notice.author_name} ({notice.author_university_id})</div>
           </div>
           {notice.publication_date && (

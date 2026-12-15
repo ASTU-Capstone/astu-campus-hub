@@ -156,12 +156,13 @@ router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req,
     if (!cat) return res.status(400).json({ error: 'Invalid category.' });
 
     const office = (source_office && String(source_office).trim()) || dept.name;
-    // Submitted announcements always start in 'pending' status until approved (Section 3.3.4)
+    const nowIso = new Date().toISOString();
+    // Publishers and admins publish announcements directly without requiring admin approval
     const result = await db.insert(
       `INSERT INTO announcements (
         title, description, category_id, department_id, author_id, source_office,
-        status, is_important, deadline_date, event_date
-      ) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+        status, is_important, publication_date, deadline_date, event_date
+      ) VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`,
       [
         String(title).trim(),
         String(description).trim(),
@@ -170,6 +171,7 @@ router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req,
         req.user.id,
         office,
         is_important ? 1 : 0,
+        nowIso,
         deadline_date || null,
         event_date || null,
       ]
@@ -178,11 +180,13 @@ router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req,
     const created = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [result.lastInsertRowid]);
     await logActivity({
       userId: req.user.id,
-      action: 'announcement_submitted',
+      action: 'announcement_published',
       entityType: 'announcement',
       entityId: created.id,
-      details: `Submitted "${created.title}" for verification`,
+      details: `Published "${created.title}" directly`,
     });
+
+    await notifyOnPublish(created);
 
     res.status(201).json({ announcement: created });
   } catch (err) {
@@ -200,8 +204,8 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
     if (req.user.role === 'publisher' && existing.author_id !== req.user.id) {
       return res.status(403).json({ error: 'Publishers can only edit their own announcements.' });
     }
-    if (req.user.role === 'publisher' && !['pending', 'rejected'].includes(existing.status)) {
-      return res.status(400).json({ error: 'Only pending or rejected announcements can be edited.' });
+    if (req.user.role === 'publisher' && !['published', 'pending', 'rejected'].includes(existing.status)) {
+      return res.status(400).json({ error: 'Withdrawn or archived announcements cannot be edited.' });
     }
 
     const {
@@ -215,9 +219,9 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
       event_date,
     } = req.body || {};
 
-    const nextStatus = req.user.role === 'publisher'
-      ? 'pending'
-      : ['pending', 'rejected'].includes(existing.status) ? 'pending' : existing.status;
+    const nowIso = new Date().toISOString();
+    const nextStatus = ['pending', 'rejected'].includes(existing.status) ? 'published' : existing.status;
+    const nextPubDate = existing.publication_date || (nextStatus === 'published' ? nowIso : null);
 
     await db.run(
       `UPDATE announcements
@@ -230,6 +234,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
            deadline_date = ?,
            event_date = ?,
            status = ?,
+           publication_date = ?,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
       [
@@ -242,6 +247,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
         deadline_date !== undefined ? (deadline_date || null) : existing.deadline_date,
         event_date !== undefined ? (event_date || null) : existing.event_date,
         nextStatus,
+        nextPubDate,
         id,
       ]
     );

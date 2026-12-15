@@ -94,13 +94,13 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        setMessage('Announcement updated and returned to the review queue.');
+        setMessage('Announcement updated and published.');
       } else {
         await apiRequest('/announcements', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        setMessage('Announcement submitted and is pending administrator approval.');
+        setMessage('Announcement published directly to the Official Notices feed!');
       }
       setShowForm(false);
       await loadData();
@@ -127,8 +127,8 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
         <div>
           <h2>{adminMode ? 'Publish Official Notices' : 'Publisher Workspace'}</h2>
           <p>{adminMode
-            ? 'Create campus announcements and manage notices submitted by administrators.'
-            : 'Submit official notices for administrator review and manage your submissions.'}</p>
+            ? 'Publish campus announcements directly and manage notices across departments.'
+            : 'Publish official notices directly to students and manage your announcements.'}</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
           <Plus size={16} /> New Announcement
@@ -240,7 +240,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>
               <button className="btn btn-primary" type="submit">
-                {editingId ? 'Save Changes' : 'Submit for Approval'}
+                {editingId ? 'Save & Publish' : 'Publish Announcement'}
               </button>
               <button className="btn btn-outline" type="button" onClick={() => setShowForm(false)}>
                 Cancel
@@ -253,16 +253,16 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       <div className="notice-list">
         {myNotices.length === 0 ? (
           <div className="card" style={{ color: '#64748b' }}>
-            You have not submitted any announcements yet.
+            You have not published any announcements yet.
           </div>
         ) : (
           myNotices.map((n) => (
             <div key={n.id} style={{ position: 'relative' }}>
               <NoticeCard notice={n} onClick={onSelectNotice} showStatus />
-              {['pending', 'rejected'].includes(n.status) && (
+              {['published', 'pending', 'rejected'].includes(n.status) && (
                 <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
                   <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
-                    <Edit3 size={14} /> Edit &amp; Resubmit
+                    <Edit3 size={14} /> Edit
                   </button>
                   <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
                     <Trash2 size={14} /> Withdraw
