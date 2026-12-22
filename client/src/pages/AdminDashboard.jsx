@@ -178,7 +178,7 @@ export default function AdminDashboard({ onSelectNotice }) {
           <div className="stats-grid">
             <div className="stat-card">
               <div className="stat-value">{stats.announcements.published}</div>
-              <div className="stat-label">Published Verified Notices</div>
+              <div className="stat-label">Published Notices</div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{stats.announcements.pending}</div>

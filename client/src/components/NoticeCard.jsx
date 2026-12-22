@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Clock, Building2, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Calendar, Clock, Building2, FileText, AlertTriangle } from 'lucide-react';
 
 export function formatDate(iso) {
   if (!iso) return '—';
@@ -14,13 +14,22 @@ export default function NoticeCard({ notice, onClick, showStatus = false }) {
   return (
     <article
       className={`notice-card ${notice.is_important ? 'important' : ''}`}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `Open notice: ${notice.title}` : undefined}
       onClick={() => onClick && onClick(notice)}
+      onKeyDown={(event) => {
+        if (onClick && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          onClick(notice);
+        }
+      }}
     >
       <div className="notice-top">
         <div className="badge-group">
           {notice.status === 'published' && (
-            <span className="badge badge-verified">
-              <ShieldCheck size={13} /> Verified Official Notice
+            <span className="badge badge-published">
+              <FileText size={13} /> Published notice
             </span>
           )}
           {showStatus && notice.status !== 'published' && (

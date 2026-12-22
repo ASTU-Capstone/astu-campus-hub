@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ShieldCheck, Building2, Calendar, Clock, UserCheck, AlertTriangle } from 'lucide-react';
+import { X, FileText, Building2, Calendar, Clock, UserCheck, AlertTriangle } from 'lucide-react';
 import { formatDate } from './NoticeCard';
 
 export default function NoticeModal({ notice, onClose }) {
@@ -11,8 +11,8 @@ export default function NoticeModal({ notice, onClose }) {
         <div className="modal-header">
           <div className="badge-group">
             {notice.status === 'published' ? (
-              <span className="badge badge-verified">
-                <ShieldCheck size={14} /> Verified Official Notice
+              <span className="badge badge-published">
+                <FileText size={14} /> Published notice
               </span>
             ) : (
               <span className={`badge badge-${notice.status}`}>
@@ -53,7 +53,7 @@ export default function NoticeModal({ notice, onClose }) {
           }}
         >
           <div>
-            <strong><Building2 size={14} style={{ verticalAlign: 'text-bottom' }} /> Official Source:</strong>
+            <strong><Building2 size={14} style={{ verticalAlign: 'text-bottom' }} /> Issuing Office:</strong>
             <div>{notice.source_office} ({notice.department_name}{notice.college_name ? `, ${notice.college_name}` : ''})</div>
           </div>
           <div>
@@ -68,7 +68,7 @@ export default function NoticeModal({ notice, onClose }) {
           )}
           {notice.reviewer_name && (
             <div>
-              <strong><ShieldCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Verified By:</strong>
+              <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Reviewed By:</strong>
               <div>{notice.reviewer_name}</div>
             </div>
           )}

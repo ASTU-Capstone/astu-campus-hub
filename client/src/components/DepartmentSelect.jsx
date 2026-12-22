@@ -6,6 +6,7 @@ export default function DepartmentSelect({
   onChange,
   placeholder = 'Select Department',
   required = false,
+  id,
 }) {
   const colleges = new Map();
   const offices = [];
@@ -30,7 +31,7 @@ export default function DepartmentSelect({
   );
 
   return (
-    <select className="select" value={value} onChange={onChange} required={required}>
+    <select id={id} className="select" value={value} onChange={onChange} required={required}>
       <option value="">{placeholder}</option>
       {[...colleges.entries()].map(([collegeId, college]) => (
         <optgroup key={collegeId} label={college.name}>

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   Bell,
-  CheckCircle2,
+  Building2,
+  CalendarDays,
   FilePlus2,
-  Home,
+  Info,
   LogIn,
   LogOut,
   Menu,
+  Newspaper,
   ShieldCheck,
   User,
   X,
@@ -14,13 +16,24 @@ import {
 import { useAuth } from '../context/AuthContext';
 import astuLogo from '../assets/ASTU-logo-stacked.png';
 
-export default function Navbar({ activePage, setActivePage, onOpenAuth, onSelectNoticeId }) {
+export default function Navbar({
+  activePage,
+  setActivePage,
+  onOpenAuth,
+  onSelectNoticeId,
+  onNavigateSection,
+}) {
   const { user, logout, notifications, unreadCount, markNotificationRead, markAllRead } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navigate = (page) => {
     setActivePage(page);
+    setMobileOpen(false);
+  };
+
+  const navigateToSection = (sectionId) => {
+    onNavigateSection(sectionId);
     setMobileOpen(false);
   };
 
@@ -37,29 +50,52 @@ export default function Navbar({ activePage, setActivePage, onOpenAuth, onSelect
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <div className="brand" onClick={() => navigate('home')}>
+        <button
+          type="button"
+          className="brand brand-button"
+          onClick={() => {
+            navigate('home');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          aria-label="ASTU Pulse home"
+        >
           <div className="brand-seal">
-            <img src={astuLogo} alt="ASTU Announcements & Events" className="brand-logo-img" />
+            <img src={astuLogo} alt="" className="brand-logo-img" />
           </div>
           <div className="brand-text">
             <h1>ASTU Pulse</h1>
             <span>Digital Campus Notice &amp; Event Aggregator</span>
           </div>
-        </div>
+        </button>
 
-        <nav className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}>
+        <nav
+          className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}
+          id="primary-navigation"
+          aria-label="Primary navigation"
+        >
           <button
-            className={`nav-btn ${activePage === 'home' ? 'active' : ''}`}
-            onClick={() => navigate('home')}
+            className="nav-btn"
+            onClick={() => navigateToSection('notices')}
           >
-            <Home size={16} /> Home
+            <Newspaper size={16} /> Notices
           </button>
-
           <button
-            className={`nav-btn ${activePage === 'feed' ? 'active' : ''}`}
-            onClick={() => navigate('feed')}
+            className="nav-btn"
+            onClick={() => navigateToSection('events')}
           >
-            <CheckCircle2 size={16} /> Official Notices
+            <CalendarDays size={16} /> Events
+          </button>
+          <button
+            className="nav-btn"
+            onClick={() => navigateToSection('departments')}
+          >
+            <Building2 size={16} /> Departments
+          </button>
+          <button
+            className="nav-btn"
+            onClick={() => navigateToSection('about')}
+          >
+            <Info size={16} /> About
           </button>
 
           {user?.role === 'publisher' && (
@@ -152,7 +188,9 @@ export default function Navbar({ activePage, setActivePage, onOpenAuth, onSelect
 
           <button
             className="mobile-menu-btn"
-            aria-label="Toggle Menu"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="primary-navigation"
             onClick={() => setMobileOpen((o) => !o)}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}

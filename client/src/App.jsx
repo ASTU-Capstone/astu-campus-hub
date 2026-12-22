@@ -14,7 +14,11 @@ import astuLogo from './assets/ASTU-logo-stacked.png';
 export default function App() {
   const { user, loading } = useAuth();
   const [activePage, setActivePage] = useState('home');
-  const [initialCategoryId, setInitialCategoryId] = useState('');
+  const [initialFeedFilters, setInitialFeedFilters] = useState({
+    q: '',
+    categoryId: '',
+    departmentId: '',
+  });
   const [selectedNotice, setSelectedNotice] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
 
@@ -28,8 +32,20 @@ export default function App() {
   };
 
   const handleNavigateFeed = (options = {}) => {
-    setInitialCategoryId(options.categoryId || '');
+    setInitialFeedFilters({
+      q: options.q || '',
+      categoryId: options.categoryId || '',
+      departmentId: options.departmentId || '',
+    });
     setActivePage('feed');
+  };
+
+  const handleNavigateSection = (sectionId) => {
+    const waitForHomeRender = activePage !== 'home';
+    setActivePage('home');
+    window.setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, waitForHomeRender ? 80 : 0);
   };
 
   const handleNavigateDashboard = () => {
@@ -51,6 +67,7 @@ export default function App() {
         setActivePage={setActivePage}
         onOpenAuth={() => setAuthOpen(true)}
         onSelectNoticeId={handleSelectNoticeId}
+        onNavigateSection={handleNavigateSection}
       />
 
       <main className={activePage === 'home' ? 'home-main' : 'container'}>
@@ -60,10 +77,16 @@ export default function App() {
             onNavigateFeed={handleNavigateFeed}
             onOpenAuth={() => setAuthOpen(true)}
             onNavigateDashboard={handleNavigateDashboard}
+            onSelectNotice={setSelectedNotice}
           />
         )}
         {activePage === 'feed' && (
-          <FeedPage initialCategoryId={initialCategoryId} onSelectNotice={setSelectedNotice} />
+          <FeedPage
+            initialSearch={initialFeedFilters.q}
+            initialCategoryId={initialFeedFilters.categoryId}
+            initialDepartmentId={initialFeedFilters.departmentId}
+            onSelectNotice={setSelectedNotice}
+          />
         )}
         {activePage === 'publisher' && user?.role === 'publisher' && (
           <PublisherDashboard onSelectNotice={setSelectedNotice} />
@@ -82,20 +105,26 @@ export default function App() {
             </div>
             <div>
               <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.95rem' }}>
-                ASTU Digital Campus Notice &amp; Event Aggregator
+                ASTU Pulse
               </div>
               <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                Adama Science &amp; Technology University • Verified Information Portal
+                Campus notices, department updates, and events from Adama Science and Technology University.
               </div>
             </div>
           </div>
 
           <div className="footer-links">
-            <button className="footer-link" onClick={() => setActivePage('home')}>
-              Home
+            <button className="footer-link" onClick={() => handleNavigateSection('notices')}>
+              Notices
             </button>
-            <button className="footer-link" onClick={() => handleNavigateFeed()}>
-              Official Notices
+            <button className="footer-link" onClick={() => handleNavigateSection('events')}>
+              Events
+            </button>
+            <button className="footer-link" onClick={() => handleNavigateSection('departments')}>
+              Departments
+            </button>
+            <button className="footer-link" onClick={() => handleNavigateSection('about')}>
+              About
             </button>
             {user ? (
               <button className="footer-link" onClick={handleNavigateDashboard}>

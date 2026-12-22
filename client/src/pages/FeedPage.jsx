@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, CalendarClock, ShieldCheck, Filter, RotateCcw } from 'lucide-react';
+import { Search, CalendarClock, Filter, RotateCcw } from 'lucide-react';
 import { apiRequest } from '../api';
 import NoticeCard, { formatDate } from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
@@ -13,19 +13,26 @@ function getDaysBadge(iso) {
   return `In ${diffDays} days`;
 }
 
-export default function FeedPage({ onSelectNotice, initialCategoryId = '' }) {
+export default function FeedPage({
+  onSelectNotice,
+  initialSearch = '',
+  initialCategoryId = '',
+  initialDepartmentId = '',
+}) {
   const [announcements, setAnnouncements] = useState([]);
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialSearch);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
-  const [departmentId, setDepartmentId] = useState('');
+  const [departmentId, setDepartmentId] = useState(initialDepartmentId);
   const [upcomingOnly, setUpcomingOnly] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setQ(initialSearch);
     setCategoryId(initialCategoryId);
-  }, [initialCategoryId]);
+    setDepartmentId(initialDepartmentId);
+  }, [initialSearch, initialCategoryId, initialDepartmentId]);
 
   useEffect(() => {
     Promise.all([apiRequest('/categories'), apiRequest('/departments')])
@@ -76,13 +83,13 @@ export default function FeedPage({ onSelectNotice, initialCategoryId = '' }) {
     <div>
       <div className="page-header">
         <div>
-          <h2>Verified Official Notices &amp; Campus Events</h2>
+          <h2>Published Notices &amp; Campus Events</h2>
           <p>
-            Centralized, reviewed, and officially approved announcements from Adama Science &amp; Technology University.
+            Find announcements published by authorized university and department accounts.
           </p>
         </div>
-        <span className="badge badge-verified" style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem' }}>
-          <ShieldCheck size={15} /> {announcements.length} Verified {announcements.length === 1 ? 'Notice' : 'Notices'}
+        <span className="badge badge-published" style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem' }}>
+          {announcements.length} {announcements.length === 1 ? 'Published notice' : 'Published notices'}
         </span>
       </div>
 
@@ -151,12 +158,12 @@ export default function FeedPage({ onSelectNotice, initialCategoryId = '' }) {
         <div className="notice-list">
           {loading ? (
             <div className="card" style={{ color: '#64748b', textAlign: 'center', padding: '2.5rem' }}>
-              Loading verified notices...
+              Loading published notices...
             </div>
           ) : announcements.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', color: '#64748b', padding: '3rem 1.5rem' }}>
               <p style={{ margin: '0 0 0.85rem', fontWeight: 600 }}>
-                No verified notices match your current search or filter criteria.
+                No published notices match your current search or filter criteria.
               </p>
               {hasFilters && (
                 <button className="btn btn-outline btn-sm" onClick={clearFilters}>

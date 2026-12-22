@@ -30,7 +30,7 @@ export default function ReviewerDashboard({ onSelectNotice }) {
       });
       setMessage(
         decision === 'approve'
-          ? 'Announcement approved and published as a verified official notice.'
+          ? 'Announcement approved and published.'
           : 'Announcement returned to its submitter with your review note.'
       );
       await loadQueue();
@@ -44,7 +44,7 @@ export default function ReviewerDashboard({ onSelectNotice }) {
       <div className="page-header">
         <div>
           <h2>Review &amp; Publish Notices</h2>
-          <p>Verify pending announcements before they are published as official university notices.</p>
+          <p>Review pending announcements before they are published to the campus portal.</p>
         </div>
       </div>
 
