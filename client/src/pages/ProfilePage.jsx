@@ -46,11 +46,15 @@ export default function ProfilePage() {
   };
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto' }}>
+    <div className="profile-page">
       <div className="page-header">
         <div>
           <h2>My Profile</h2>
-          <p>{user?.university_id} • {user?.email} • Role: {user?.role?.toUpperCase()}</p>
+          <p>
+            {user?.role === 'student'
+              ? 'Update your personal details, department, and account password.'
+              : `${user?.university_id} • ${user?.email} • Role: ${user?.role?.toUpperCase()}`}
+          </p>
         </div>
       </div>
 

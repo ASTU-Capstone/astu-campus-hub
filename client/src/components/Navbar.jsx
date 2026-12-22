@@ -5,6 +5,7 @@ import {
   CalendarDays,
   FilePlus2,
   Info,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
@@ -22,6 +23,7 @@ export default function Navbar({
   onOpenAuth,
   onSelectNoticeId,
   onNavigateSection,
+  workspaceMode = false,
 }) {
   const { user, logout, notifications, unreadCount, markNotificationRead, markAllRead } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -37,6 +39,17 @@ export default function Navbar({
     setMobileOpen(false);
   };
 
+  const workspaceTitle = user?.role === 'publisher'
+    ? 'Publisher Workspace'
+    : user?.role === 'admin'
+      ? 'Administrator Workspace'
+      : 'Student Dashboard';
+  const dashboardPage = user?.role === 'publisher'
+    ? 'publisher'
+    : user?.role === 'admin'
+      ? 'admin'
+      : 'student';
+
   const handleNotifClick = async (n) => {
     if (!n.is_read) {
       await markNotificationRead(n.id);
@@ -48,13 +61,13 @@ export default function Navbar({
   };
 
   return (
-    <header className="navbar">
+    <header className={`navbar ${workspaceMode ? 'navbar-workspace' : ''}`}>
       <div className="navbar-inner">
         <button
           type="button"
           className="brand brand-button"
           onClick={() => {
-            navigate('home');
+            navigate(workspaceMode && user ? dashboardPage : 'home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           aria-label="ASTU Pulse home"
@@ -64,58 +77,65 @@ export default function Navbar({
           </div>
           <div className="brand-text">
             <h1>ASTU Pulse</h1>
-            <span>Digital Campus Notice &amp; Event Aggregator</span>
+            <span>{workspaceMode ? workspaceTitle : 'Digital Campus Notice &amp; Event Aggregator'}</span>
           </div>
         </button>
 
-        <nav
-          className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}
-          id="primary-navigation"
-          aria-label="Primary navigation"
-        >
-          <button
-            className="nav-btn"
-            onClick={() => navigateToSection('notices')}
-          >
-            <Newspaper size={16} /> Notices
-          </button>
-          <button
-            className="nav-btn"
-            onClick={() => navigateToSection('events')}
-          >
-            <CalendarDays size={16} /> Events
-          </button>
-          <button
-            className="nav-btn"
-            onClick={() => navigateToSection('departments')}
-          >
-            <Building2 size={16} /> Departments
-          </button>
-          <button
-            className="nav-btn"
-            onClick={() => navigateToSection('about')}
-          >
-            <Info size={16} /> About
-          </button>
-
-          {user?.role === 'publisher' && (
+        {workspaceMode ? (
+          <nav className="workspace-nav" aria-label="Workspace navigation">
             <button
-              className={`nav-btn ${activePage === 'publisher' ? 'active' : ''}`}
-              onClick={() => navigate('publisher')}
+              className={`nav-btn ${activePage === dashboardPage ? 'active' : ''}`}
+              aria-label="Dashboard"
+              onClick={() => navigate(dashboardPage)}
             >
-              <FilePlus2 size={16} /> Publisher Workspace
+              <LayoutDashboard size={16} />
+              <span className="workspace-browse-label">Dashboard</span>
             </button>
-          )}
-
-          {user && user.role === 'admin' && (
             <button
-              className={`nav-btn ${activePage === 'admin' ? 'active' : ''}`}
-              onClick={() => navigate('admin')}
+              className="nav-btn"
+              onClick={() => navigate('feed')}
+              aria-label="Browse notices"
             >
-              <ShieldCheck size={16} /> Admin Workspace
+              <Newspaper size={16} />
+              <span className="workspace-browse-label">Browse notices</span>
             </button>
-          )}
-        </nav>
+          </nav>
+        ) : (
+          <nav
+            className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}
+            id="primary-navigation"
+            aria-label="Primary navigation"
+          >
+            <button className="nav-btn" onClick={() => navigateToSection('notices')}>
+              <Newspaper size={16} /> Notices
+            </button>
+            <button className="nav-btn" onClick={() => navigateToSection('events')}>
+              <CalendarDays size={16} /> Events
+            </button>
+            <button className="nav-btn" onClick={() => navigateToSection('departments')}>
+              <Building2 size={16} /> Departments
+            </button>
+            <button className="nav-btn" onClick={() => navigateToSection('about')}>
+              <Info size={16} /> About
+            </button>
+            {user?.role === 'publisher' && (
+              <button
+                className={`nav-btn ${activePage === 'publisher' ? 'active' : ''}`}
+                onClick={() => navigate('publisher')}
+              >
+                <FilePlus2 size={16} /> Publisher Workspace
+              </button>
+            )}
+            {user?.role === 'admin' && (
+              <button
+                className={`nav-btn ${activePage === 'admin' ? 'active' : ''}`}
+                onClick={() => navigate('admin')}
+              >
+                <ShieldCheck size={16} /> Admin Workspace
+              </button>
+            )}
+          </nav>
+        )}
 
         <div className="nav-actions">
           {user ? (
@@ -164,14 +184,16 @@ export default function Navbar({
               <button
                 className={`nav-btn ${activePage === 'profile' ? 'active' : ''}`}
                 onClick={() => navigate('profile')}
+                aria-label="My profile"
               >
                 <User size={16} />
-                <span>{user.full_name.split(' ')[0]}</span>
+                <span className="profile-name">{user.full_name.split(' ')[0]}</span>
                 <span className="role-pill">{user.role}</span>
               </button>
 
               <button
                 className="nav-btn"
+                aria-label="Sign out"
                 onClick={() => {
                   logout();
                   navigate('home');
@@ -186,15 +208,17 @@ export default function Navbar({
             </button>
           )}
 
-          <button
-            className="mobile-menu-btn"
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            aria-controls="primary-navigation"
-            onClick={() => setMobileOpen((o) => !o)}
-          >
-            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
+          {!workspaceMode && (
+            <button
+              className="mobile-menu-btn"
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="primary-navigation"
+              onClick={() => setMobileOpen((o) => !o)}
+            >
+              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          )}
         </div>
       </div>
     </header>

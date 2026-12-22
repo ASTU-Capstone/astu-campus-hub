@@ -140,11 +140,17 @@ export default function AdminDashboard({ onSelectNotice }) {
   };
 
   return (
-    <div>
-      <div className="page-header">
+    <div className="dashboard-page admin-dashboard">
+      <nav className="dashboard-breadcrumb" aria-label="Breadcrumb">
+        <span>ASTU Pulse</span>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Administrator Workspace</span>
+      </nav>
+      <div className="dashboard-welcome">
         <div>
-          <h2>Administrator Workspace</h2>
-          <p>Publish and verify official notices, manage campus accounts, and oversee portal activity.</p>
+          <span className="dashboard-eyebrow">PORTAL ADMINISTRATION</span>
+          <h1>Administrator workspace</h1>
+          <p>Manage campus notices, accounts, departments, and portal activity.</p>
         </div>
       </div>
 
@@ -163,6 +169,7 @@ export default function AdminDashboard({ onSelectNotice }) {
           <button
             key={key}
             className={`tab-btn ${tab === key ? 'active' : ''}`}
+            aria-pressed={tab === key}
             onClick={() => setTab(key)}
           >
             {label}

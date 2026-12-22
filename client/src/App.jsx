@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import { apiRequest } from './api';
 import Navbar from './components/Navbar';
@@ -9,6 +9,7 @@ import LandingPage from './pages/LandingPage';
 import PublisherDashboard from './pages/PublisherDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import ProfilePage from './pages/ProfilePage';
+import StudentDashboard from './pages/StudentDashboard';
 import astuLogo from './assets/ASTU-logo-stacked.png';
 
 export default function App() {
@@ -21,6 +22,16 @@ export default function App() {
   });
   const [selectedNotice, setSelectedNotice] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    if (loading || !user) return;
+    const dashboardPage = user.role === 'publisher'
+      ? 'publisher'
+      : user.role === 'admin'
+        ? 'admin'
+        : 'student';
+    setActivePage(dashboardPage);
+  }, [loading, user?.id, user?.role]);
 
   const handleSelectNoticeId = async (id) => {
     try {
@@ -49,8 +60,11 @@ export default function App() {
   };
 
   const handleNavigateDashboard = () => {
-    setActivePage(user?.role === 'publisher' ? 'publisher' : user?.role === 'admin' ? 'admin' : 'profile');
+    setActivePage(user?.role === 'publisher' ? 'publisher' : user?.role === 'admin' ? 'admin' : 'student');
   };
+
+  const isWorkspacePage = ['student', 'publisher', 'admin', 'profile', 'feed'].includes(activePage);
+  const workspaceMode = Boolean(user) && isWorkspacePage;
 
   if (loading) {
     return (
@@ -68,9 +82,10 @@ export default function App() {
         onOpenAuth={() => setAuthOpen(true)}
         onSelectNoticeId={handleSelectNoticeId}
         onNavigateSection={handleNavigateSection}
+        workspaceMode={workspaceMode}
       />
 
-      <main className={activePage === 'home' ? 'home-main' : 'container'}>
+      <main className={workspaceMode ? 'workspace-main' : activePage === 'home' ? 'home-main' : 'container'}>
         {activePage === 'home' && (
           <LandingPage
             user={user}
@@ -88,6 +103,13 @@ export default function App() {
             onSelectNotice={setSelectedNotice}
           />
         )}
+        {activePage === 'student' && user?.role === 'student' && (
+          <StudentDashboard
+            onNavigateFeed={handleNavigateFeed}
+            onNavigateProfile={() => setActivePage('profile')}
+            onSelectNotice={setSelectedNotice}
+          />
+        )}
         {activePage === 'publisher' && user?.role === 'publisher' && (
           <PublisherDashboard onSelectNotice={setSelectedNotice} />
         )}
@@ -97,7 +119,7 @@ export default function App() {
         {activePage === 'profile' && user && <ProfilePage />}
       </main>
 
-      <footer className="site-footer">
+      {!workspaceMode && <footer className="site-footer">
         <div className="footer-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <div className="footer-logo-wrap">
@@ -137,7 +159,7 @@ export default function App() {
             )}
           </div>
         </div>
-      </footer>
+      </footer>}
 
       <NoticeModal notice={selectedNotice} onClose={() => setSelectedNotice(null)} />
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />

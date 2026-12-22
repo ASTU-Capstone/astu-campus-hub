@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Edit3, Trash2 } from 'lucide-react';
+import { Plus, Edit3, Trash2, Clock3, FileText } from 'lucide-react';
 import { apiRequest } from '../api';
 import NoticeCard from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
@@ -22,20 +22,26 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [loadingNotices, setLoadingNotices] = useState(true);
 
   const loadData = useCallback(async () => {
-    const [nRes, cRes, dRes] = await Promise.all([
-      apiRequest(adminMode ? '/announcements?status=all' : '/announcements?mine=true'),
-      apiRequest('/categories'),
-      apiRequest('/departments'),
-    ]);
-    setMyNotices(nRes.announcements || []);
-    setCategories(cRes.categories || []);
-    setDepartments(dRes.departments || []);
+    setLoadingNotices(true);
+    try {
+      const [nRes, cRes, dRes] = await Promise.all([
+        apiRequest(adminMode ? '/announcements?status=all' : '/announcements?mine=true'),
+        apiRequest('/categories'),
+        apiRequest('/departments'),
+      ]);
+      setMyNotices(nRes.announcements || []);
+      setCategories(cRes.categories || []);
+      setDepartments(dRes.departments || []);
+    } finally {
+      setLoadingNotices(false);
+    }
   }, [adminMode]);
 
   useEffect(() => {
-    loadData().catch(() => {});
+    loadData().catch((loadError) => setError(loadError.message || 'Unable to load announcements.'));
   }, [loadData]);
 
   const resetForm = () => {
@@ -121,22 +127,48 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
     }
   };
 
+  const publishedCount = myNotices.filter((notice) => notice.status === 'published').length;
+  const pendingCount = myNotices.filter((notice) => notice.status === 'pending').length;
+
   return (
-    <div>
-      <div className="page-header">
+    <div className="dashboard-page publisher-dashboard">
+      <nav className="dashboard-breadcrumb" aria-label="Breadcrumb">
+        <span>ASTU Pulse</span>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">{adminMode ? 'Official Notices' : 'Publisher Workspace'}</span>
+      </nav>
+      <div className="dashboard-welcome">
         <div>
-          <h2>{adminMode ? 'Publish Official Notices' : 'Publisher Workspace'}</h2>
+          <span className="dashboard-eyebrow">{adminMode ? 'NOTICE MANAGEMENT' : 'PUBLISHER PORTAL'}</span>
+          <h1>{adminMode ? 'Publish official notices' : 'Publisher workspace'}</h1>
           <p>{adminMode
             ? 'Publish campus announcements directly and manage notices across departments.'
             : 'Publish official notices directly to students and manage your announcements.'}</p>
         </div>
-        <button className="btn btn-primary" onClick={openCreate}>
+        <button className="btn btn-primary" onClick={openCreate} disabled={loadingNotices}>
           <Plus size={16} /> New Announcement
         </button>
       </div>
 
       {message && <div className="alert-success">{message}</div>}
       {error && <div className="alert-error">{error}</div>}
+
+      {!adminMode && (
+        <section className="dashboard-metrics" aria-label="Announcement overview">
+          <article className="dashboard-metric">
+            <span className="dashboard-metric-icon"><Edit3 size={18} /></span>
+            <div><strong>{loadingNotices ? '—' : myNotices.length}</strong><span>Your announcements</span></div>
+          </article>
+          <article className="dashboard-metric">
+            <span className="dashboard-metric-icon"><FileText size={18} /></span>
+            <div><strong>{loadingNotices ? '—' : publishedCount}</strong><span>Published</span></div>
+          </article>
+          <article className="dashboard-metric">
+            <span className="dashboard-metric-icon"><Clock3 size={18} /></span>
+            <div><strong>{loadingNotices ? '—' : pendingCount}</strong><span>Pending review</span></div>
+          </article>
+        </section>
+      )}
 
       {showForm && (
         <div className="card" style={{ marginBottom: '1.5rem' }}>
@@ -251,27 +283,29 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       )}
 
       <div className="notice-list">
-        {myNotices.length === 0 ? (
+        {loadingNotices && (
+          <div className="card dashboard-empty" role="status">Loading announcements...</div>
+        )}
+        {!loadingNotices && !error && myNotices.length === 0 && (
           <div className="card" style={{ color: '#64748b' }}>
             You have not published any announcements yet.
           </div>
-        ) : (
-          myNotices.map((n) => (
-            <div key={n.id} style={{ position: 'relative' }}>
-              <NoticeCard notice={n} onClick={onSelectNotice} showStatus />
-              {['published', 'pending', 'rejected'].includes(n.status) && (
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
-                  <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
-                    <Edit3 size={14} /> Edit
-                  </button>
-                  <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
-                    <Trash2 size={14} /> Withdraw
-                  </button>
-                </div>
-              )}
-            </div>
-          ))
         )}
+        {!loadingNotices && myNotices.length > 0 && myNotices.map((n) => (
+          <div key={n.id} style={{ position: 'relative' }}>
+            <NoticeCard notice={n} onClick={onSelectNotice} showStatus />
+            {['published', 'pending', 'rejected'].includes(n.status) && (
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
+                <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
+                  <Edit3 size={14} /> Edit
+                </button>
+                <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
+                  <Trash2 size={14} /> Withdraw
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
