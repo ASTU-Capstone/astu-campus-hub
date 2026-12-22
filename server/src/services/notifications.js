@@ -1,0 +1,50 @@
+import { getDb } from '../db/database.js';
+
+export async function notifyOnPublish(announcement) {
+  const db = getDb();
+  const hasUpcomingDeadline =
+    announcement.deadline_date &&
+    new Date(announcement.deadline_date).getTime() > Date.now() &&
+    new Date(announcement.deadline_date).getTime() - Date.now() <= 14 * 86400000;
+
+  if (!announcement.is_important && !hasUpcomingDeadline) {
+    return;
+  }
+
+  const users = await db.query('SELECT id FROM users WHERE is_active = 1');
+  const type = announcement.is_important ? 'important_notice' : 'deadline_reminder';
+  const title = announcement.is_important
+    ? `Important Official Notice: ${announcement.title}`
+    : `Upcoming Deadline: ${announcement.title}`;
+  const message = `Published by ${announcement.source_office}${
+    announcement.deadline_date
+      ? ` • Deadline: ${new Date(announcement.deadline_date).toLocaleDateString()}`
+      : ''
+  }`;
+
+  for (const u of users) {
+    await db.insert(
+      `INSERT INTO notifications (user_id, announcement_id, title, message, type, is_read)
+       VALUES (?, ?, ?, ?, ?, 0)`,
+      [u.id, announcement.id, title, message, type]
+    );
+  }
+}
+
+export async function notifyAuthorReview(announcement, decision, reviewNote) {
+  const db = getDb();
+  const title =
+    decision === 'published'
+      ? `Approved & Published: ${announcement.title}`
+      : `Revision Needed / Rejected: ${announcement.title}`;
+  const message =
+    decision === 'published'
+      ? 'Your submitted announcement has been verified and published as an official notice.'
+      : `Administrator review note: ${reviewNote || 'No reason provided.'}`;
+
+  await db.insert(
+    `INSERT INTO notifications (user_id, announcement_id, title, message, type, is_read)
+     VALUES (?, ?, ?, ?, 'approval_update', 0)`,
+    [announcement.author_id, announcement.id, title, message]
+  );
+}
