@@ -1,5 +1,5 @@
 ﻿import React, { createContext, useContext, useEffect, useState } from 'react';
-import translations from './translations.json';
+import { translate } from './translate';
 
 const LanguageContext = createContext(null);
 const storageKey = 'astu.language';
@@ -17,11 +17,7 @@ function initialLanguage() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(initialLanguage);
-  const t = (text) => {
-    if (language === 'en' || typeof text !== 'string' || !text) return text;
-    const entry = translations[text] ?? translations[text[0].toUpperCase() + text.slice(1)];
-    return entry?.[language] ?? text;
-  };
+  const t = (text) => translate(text, language);
 
   useEffect(() => {
     document.documentElement.lang = language;

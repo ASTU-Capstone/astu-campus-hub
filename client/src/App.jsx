@@ -2,6 +2,7 @@ import { useLanguage } from './Language';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import { apiRequest } from './api';
+import CampusAssistant from './assistant/CampusAssistant';
 import Navbar from './components/Navbar';
 import NoticeModal from './components/NoticeModal';
 import AuthModal from './components/AuthModal';
@@ -162,6 +163,12 @@ export default function App() {
         </div>
       </footer>}
 
+      <CampusAssistant
+        key={user?.id || 'guest'}
+        user={user}
+        onSelectNotice={setSelectedNotice}
+        onNavigateFeed={handleNavigateFeed}
+      />
       <NoticeModal notice={selectedNotice} onClose={() => setSelectedNotice(null)} />
       <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>

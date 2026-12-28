@@ -195,6 +195,19 @@ export async function initDb(options = {}) {
       created_at TEXT DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS chat_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_hash TEXT,
+      question TEXT NOT NULL CHECK (length(question) BETWEEN 1 AND 500),
+      reply TEXT NOT NULL,
+      language TEXT NOT NULL CHECK (language IN ('en', 'om', 'am')),
+      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      CHECK ((user_id IS NULL) <> (guest_hash IS NULL))
+    );
+    CREATE INDEX IF NOT EXISTS chat_history_user ON chat_history(user_id, id) WHERE user_id IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS chat_history_guest ON chat_history(guest_hash, id) WHERE guest_hash IS NOT NULL;
+
     CREATE TABLE IF NOT EXISTS activity_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NULL REFERENCES users(id) ON DELETE SET NULL,

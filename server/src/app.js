@@ -7,6 +7,7 @@ import departmentRoutes from './routes/departments.js';
 import categoryRoutes from './routes/categories.js';
 import userRoutes from './routes/users.js';
 import notificationRoutes from './routes/notifications.js';
+import chatRoutes from './routes/chat.js';
 import activityRoutes from './routes/activity.js';
 
 export function createApp() {
@@ -25,6 +26,7 @@ export function createApp() {
   app.use('/api/categories', categoryRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/chat', chatRoutes);
   app.use('/api/activity', activityRoutes);
 
   app.use((err, req, res, next) => {

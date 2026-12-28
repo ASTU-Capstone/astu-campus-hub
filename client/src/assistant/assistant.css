@@ -1,0 +1,161 @@
+﻿.campus-assistant {
+  position: fixed;
+  max-width: calc(100% - 1.5rem);
+  z-index: 50;
+  right: max(1.4rem, env(safe-area-inset-right));
+  bottom: max(1.35rem, env(safe-area-inset-bottom));
+  --ink: #10284c;
+  --blue: #204c88;
+  color: var(--ink);
+}
+.app-shell:has(.modal-backdrop) .campus-assistant { visibility: hidden; }
+.campus-assistant button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  transition: background .15s, transform .15s;
+}
+.campus-assistant button:focus-visible { outline: 3px solid #f1ae34; outline-offset: 2px; }
+.campus-assistant button:disabled { cursor: default; opacity: .55; }
+.campus-assistant .assistant-launch {
+  display: flex;
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(140deg,#244e88,#0c2041);
+  border: 2px solid white;
+  box-shadow: 0 7px 25px #071d413d, 0 2px 5px #071d4121;
+}
+.assistant-launch:hover { transform: translateY(-3px); }
+.assistant-launch svg:first-child { transform: translate(-2px,2px); }
+.assistant-launch svg:nth-child(2) { position: absolute; right: 8px; top: 8px; color: #ffcb63; background: #193964; border-radius: 50%; }
+.assistant-launch span { position: absolute; right: 0; top: 0; width: 13px; height: 13px; border-radius: 50%; background: #ffc555; border: 2px solid white; }
+.assistant-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: min(400px,calc(100vw - 3rem));
+  max-width: 100%;
+  height: min(625px,calc(100dvh - 6.5rem));
+  overflow: hidden;
+  background: white;
+  border: 1px solid #dce4f1;
+  border-radius: 22px;
+  box-shadow: 0 20px 65px #091b3933,0 4px 14px #091b3914;
+}
+.assistant-panel header {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: 1rem;
+  background: linear-gradient(115deg,#0a1f40,#21477c);
+  color: white;
+}
+.assistant-panel header i {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #ffffff15;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  color: #ffcb63;
+  margin-right: .35rem;
+}
+.assistant-panel header div { flex: 1; }
+.assistant-panel header strong { font: 800 1.06rem Manrope,sans-serif; }
+.assistant-panel header span { display: block; font-size: .75rem; color: #d4e3fa; }
+.assistant-panel header button { width: 38px; height: 38px; border-radius: 10px; }
+.assistant-panel header button:hover { background: #ffffff20; }
+.assistant-log {
+  position: relative;
+  background: #f4f7fc;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.assistant-log p { margin: 0; }
+.assistant-intro, .assistant-answer {
+  background: white;
+  padding: .9rem;
+  border-radius: 15px 15px 15px 3px;
+  border: 1px solid #e3e9f2;
+  max-width: 96%;
+}
+.assistant-intro:only-child::before {
+  content: "";
+  display: block;
+  height: 108px;
+  margin: -.9rem -.9rem .9rem;
+  border-radius: 14px 14px 0 0;
+  background: url('../assets/campus-arches.svg') right bottom / auto 100% no-repeat,
+    linear-gradient(115deg,#0c2548,#355a84);
+}
+.assistant-log:has(.assistant-turn) + .assistant-prompts {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-height: none;
+  padding-block: .6rem;
+  scrollbar-width: thin;
+}
+.assistant-prompts button { flex-shrink: 0; }
+.assistant-intro strong { font-size: 1rem; }
+.assistant-intro p { margin-top: .35rem; color: #485b77; }
+.assistant-log .assistant-question { margin: 1rem 0 .8rem auto; padding: .6rem .9rem; border-radius: 15px 15px 3px; width: fit-content; max-width: 87%; color: white; background: var(--blue); }
+.assistant-answer > p { font-weight: 600; }
+.campus-assistant .assistant-source {
+  display: block;
+  width: 100%;
+  text-align: left;
+  line-height: 1.5;
+  border: 1px solid #dce5f1;
+  border-left: 3px solid #f2b343;
+  border-radius: 10px;
+  padding: .72rem;
+  margin-top: .65rem;
+  color: #1b3964;
+  font-size: .84rem;
+}
+.assistant-source:hover { background: #f3f7ff; }
+.assistant-source strong { display: flex; justify-content: space-between; gap: .4rem; }
+.assistant-source svg { flex-shrink: 0; }
+.assistant-source span { display: block; margin-top: .3rem; color: #394e6a; }
+.assistant-source small { display: block; margin-top: .4rem; color: #566a84; }
+.assistant-source .assistant-quote { white-space: pre-line; }
+.assistant-prompts { display: flex; flex-wrap: wrap; gap: .4rem; padding: .8rem .9rem; max-height: 30%; overflow-y: auto; border-top: 1px solid #e1e8f3; }
+.assistant-prompts button, .campus-assistant .assistant-retry { gap: .4rem; border: 1px solid #d8e3f4; color: var(--blue); font-size: .76rem; font-weight: 600; border-radius: 18px; padding: .44rem .68rem; }
+.assistant-prompts button:hover, .assistant-retry:hover { background: #edf4ff; }
+.assistant-panel form { display: flex; margin: 0 .9rem; padding: .35rem; border: 1px solid #ccd7e7; border-radius: 14px; }
+.assistant-panel form:focus-within { border-color: #4974ae; box-shadow: 0 0 0 3px #29549b12; }
+.assistant-panel input { min-width: 0; flex: 1; padding-inline: .5rem; outline: none; border: none; color: var(--ink); }
+.assistant-panel form button { background: var(--ink); color: white; border-radius: 10px; width: 38px; height: 38px; }
+.assistant-panel form button:hover:not(:disabled) { background: var(--blue); }
+.assistant-note { color: #566a84; text-align: center; padding: .55rem; font-size: .7rem; }
+.assistant-busy { color: #50678a; }
+@media (max-width: 540px), (max-height: 540px) {
+  .campus-assistant { right: .75rem; bottom: max(.8rem,env(safe-area-inset-bottom)); }
+  .campus-assistant .assistant-launch { width: 53px; height: 53px; }
+  .assistant-panel:not([hidden]) { width: min(400px,calc(100vw - 1.5rem)); height: calc(100dvh - 2rem - env(safe-area-inset-bottom)); }
+  .assistant-panel input { font-size: 16px; }
+  .assistant-prompts { max-height: 29%; }
+}
+@media (max-height: 520px) {
+  .assistant-panel header { padding: .4rem .75rem; }
+  .assistant-prompts, .assistant-note { display: none; }
+}
+.assistant-turn time { display: block; margin: .95rem auto -.6rem; text-align: center; color: #536884; font-size: .7rem; }
+.assistant-log > .assistant-retry { display: flex; margin: .7rem auto; }
+.chat-error { padding: .55rem .85rem; color: #9c3026; background: #fff0ec; font-size: .8rem; }
+.chat-error button { text-decoration: underline; }
+@media (max-width: 375px) {
+  .assistant-panel header { padding: .55rem; gap: .1rem; }
+  .assistant-panel header i { width: 32px; height: 32px; }
+}
