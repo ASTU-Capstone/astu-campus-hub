@@ -1,8 +1,11 @@
+import { useLanguage } from '../Language';
+import { NoticeActions } from './Engagement';
 import React from 'react';
-import { X, ShieldCheck, Building2, Calendar, Clock, UserCheck, AlertTriangle } from 'lucide-react';
+import { X, FileText, Building2, Calendar, Clock, UserCheck, AlertTriangle } from 'lucide-react';
 import { formatDate } from './NoticeCard';
 
-export default function NoticeModal({ notice, onClose }) {
+export default function NoticeModal({ notice, onClose, onSignIn }) {
+  const { t, language } = useLanguage();
   if (!notice) return null;
 
   return (
@@ -11,17 +14,17 @@ export default function NoticeModal({ notice, onClose }) {
         <div className="modal-header">
           <div className="badge-group">
             {notice.status === 'published' ? (
-              <span className="badge badge-verified">
-                <ShieldCheck size={14} /> Verified Official Notice
+              <span className="badge badge-published">
+                <FileText size={14} /> {t("Published notice")}
               </span>
             ) : (
               <span className={`badge badge-${notice.status}`}>
-                {notice.status.toUpperCase()}
+                {t(notice.status).toUpperCase()}
               </span>
             )}
             {notice.is_important === 1 && (
               <span className="badge badge-important">
-                <AlertTriangle size={14} /> Important
+                <AlertTriangle size={14} /> {t("Important")}
               </span>
             )}
             <span
@@ -31,15 +34,15 @@ export default function NoticeModal({ notice, onClose }) {
                 color: notice.category_color || '#2563eb',
               }}
             >
-              {notice.category_name}
+              {t(notice.category_name)}
             </span>
           </div>
-          <button className="btn btn-outline btn-sm" onClick={onClose} aria-label="Close modal">
+          <button className="btn btn-outline btn-sm" onClick={onClose} aria-label={t("Close modal")}>
             <X size={16} />
           </button>
         </div>
 
-        <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.35rem' }}>{notice.title}</h2>
+        <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.35rem' }}>{t(notice.title)}</h2>
 
         <div
           className="card"
@@ -53,42 +56,44 @@ export default function NoticeModal({ notice, onClose }) {
           }}
         >
           <div>
-            <strong><Building2 size={14} style={{ verticalAlign: 'text-bottom' }} /> Official Source:</strong>
-            <div>{notice.source_office} ({notice.department_name}{notice.college_name ? `, ${notice.college_name}` : ''})</div>
+            <strong><Building2 size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Issuing Office:")}</strong>
+            <div>{t(notice.source_office)} ({t(notice.department_name)}{notice.college_name ? `, ${t(notice.college_name)}` : ''})</div>
           </div>
           <div>
-            <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Published By:</strong>
+            <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Published By:")}</strong>
             <div>{notice.author_name} ({notice.author_university_id})</div>
           </div>
           {notice.publication_date && (
             <div>
-              <strong><Calendar size={14} style={{ verticalAlign: 'text-bottom' }} /> Publication Date:</strong>
-              <div>{formatDate(notice.publication_date)}</div>
+              <strong><Calendar size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Publication Date:")}</strong>
+              <div>{formatDate(language, notice.publication_date)}</div>
             </div>
           )}
           {notice.reviewer_name && (
             <div>
-              <strong><ShieldCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> Verified By:</strong>
+              <strong><UserCheck size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Reviewed By:")}</strong>
               <div>{notice.reviewer_name}</div>
             </div>
           )}
           {notice.deadline_date && (
             <div style={{ color: '#b45309' }}>
-              <strong><Clock size={14} style={{ verticalAlign: 'text-bottom' }} /> Deadline:</strong>
-              <div>{formatDate(notice.deadline_date)}</div>
+              <strong><Clock size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Deadline:")}</strong>
+              <div>{formatDate(language, notice.deadline_date)}</div>
             </div>
           )}
           {notice.event_date && (
             <div style={{ color: '#0369a1' }}>
-              <strong><Calendar size={14} style={{ verticalAlign: 'text-bottom' }} /> Event Date:</strong>
-              <div>{formatDate(notice.event_date)}</div>
+              <strong><Calendar size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Event Date:")}</strong>
+              <div>{formatDate(language, notice.event_date)}</div>
             </div>
           )}
         </div>
 
         <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65, fontSize: '0.97rem' }}>
-          {notice.description}
+          {t(notice.description)}
         </div>
+
+        {notice.status === 'published' && <NoticeActions key={notice.id} notice={notice} onSignIn={onSignIn} />}
 
         {notice.review_note && (
           <div
@@ -100,7 +105,7 @@ export default function NoticeModal({ notice, onClose }) {
               fontSize: '0.85rem',
             }}
           >
-            <strong>Administrator Review Note:</strong> {notice.review_note}
+            <strong>{t("Administrator Review Note:")}</strong> {t(notice.review_note)}
           </div>
         )}
       </div>

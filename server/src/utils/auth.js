@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'astu-campus-notice-aggregator-dev-secret-2026';
+// Local development sessions expire on restart unless a persistent secret is configured.
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is required in production');
+}
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32);
 const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 
 export function hashPassword(password) {

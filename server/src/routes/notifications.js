@@ -1,3 +1,4 @@
+import { sendReminders } from '../services/reminders.js';
 import express from 'express';
 import { getDb } from '../db/database.js';
 import { authenticate } from '../middleware/auth.js';
@@ -9,6 +10,7 @@ router.use(authenticate);
 router.get('/', async (req, res, next) => {
   try {
     const db = getDb();
+    if (req.user.role === 'student') await sendReminders(req.user.id);
     const notifications = await db.query(
       `SELECT n.*, a.status AS announcement_status, a.deadline_date, a.event_date
        FROM notifications n

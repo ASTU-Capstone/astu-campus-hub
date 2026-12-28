@@ -11,7 +11,10 @@ export async function notifyOnPublish(announcement) {
     return;
   }
 
-  const users = await db.query('SELECT id FROM users WHERE is_active = 1');
+  const users = await db.query(
+    `SELECT u.id FROM users u LEFT JOIN student_preferences p ON p.student_id = u.id
+     WHERE u.is_active = 1 AND (u.role <> 'student' OR COALESCE(${announcement.is_important ? 'p.important' : 'p.deadlines'}, 1) = 1)`
+  );
   const type = announcement.is_important ? 'important_notice' : 'deadline_reminder';
   const title = announcement.is_important
     ? `Important Official Notice: ${announcement.title}`

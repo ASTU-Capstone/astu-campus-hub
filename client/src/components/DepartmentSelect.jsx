@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React from 'react';
 
 export default function DepartmentSelect({
@@ -6,7 +7,9 @@ export default function DepartmentSelect({
   onChange,
   placeholder = 'Select Department',
   required = false,
+  id,
 }) {
+  const { t } = useLanguage();
   const colleges = new Map();
   const offices = [];
 
@@ -24,21 +27,21 @@ export default function DepartmentSelect({
   const renderDepartment = (department) => (
     <option key={department.id} value={department.id}>
       {department.parent_department_name
-        ? `${department.parent_department_name} / ${department.name}`
-        : department.name}
+        ? `${t(department.parent_department_name)} / ${t(department.name)}`
+        : t(department.name)}
     </option>
   );
 
   return (
-    <select className="select" value={value} onChange={onChange} required={required}>
-      <option value="">{placeholder}</option>
+    <select id={id} className="select" value={value} onChange={onChange} required={required}>
+      <option value="">{t(placeholder)}</option>
       {[...colleges.entries()].map(([collegeId, college]) => (
-        <optgroup key={collegeId} label={college.name}>
+        <optgroup key={collegeId} label={t(college.name)}>
           {college.departments.map(renderDepartment)}
         </optgroup>
       ))}
       {offices.length > 0 && (
-        <optgroup label="University Offices">
+        <optgroup label={t("University Offices")}>
           {offices.map(renderDepartment)}
         </optgroup>
       )}

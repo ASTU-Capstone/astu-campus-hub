@@ -6,7 +6,7 @@ import { notifyOnPublish, notifyAuthorReview } from '../services/notifications.j
 
 const router = express.Router();
 
-const BASE_SELECT = `
+export const BASE_SELECT = `
   SELECT a.*,
          c.name AS category_name, c.slug AS category_slug, c.color AS category_color,
          d.name AS department_name, d.code AS department_code,
@@ -129,8 +129,14 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
   }
 });
 
+function invalidDates({ event_date, deadline_date } = {}) {
+  return [event_date, deadline_date].some(value => value != null && value !== '' &&
+    (typeof value !== 'string' || !Number.isFinite(Date.parse(value))));
+}
+
 router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req, res, next) => {
   try {
+    if (invalidDates(req.body)) return res.status(400).json({ error: 'Invalid event date or deadline.' });
     const {
       title,
       description,
@@ -208,6 +214,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
       return res.status(400).json({ error: 'Withdrawn or archived announcements cannot be edited.' });
     }
 
+    if (invalidDates(req.body)) return res.status(400).json({ error: 'Invalid event date or deadline.' });
     const {
       title,
       description,

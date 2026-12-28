@@ -1,0 +1,32 @@
+.engage { color: #143f38; margin: 1.2rem 0; overflow-wrap: anywhere; }
+.dashboard-panel.engage { padding: clamp(1rem, 3vw, 1.55rem); min-width: 0; }
+.modal .engage { padding-top: 1.1rem; border-top: 1px solid #dce8e3; }
+.engage-line, .engage-tabs, .engage-invite, .engage-settings {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .65rem;
+}
+.engage h3 { font-size: 1.1rem; margin: 1.25rem 0 .4rem; }
+.engage-line h3 { margin: 0 auto 0 0; }
+.engage-tabs { margin: 1rem 0; gap: .4rem; }
+.engage-tabs button {
+  border: 1px solid #d2e2db; color: #24564e; background: #f6faf7; padding: .54rem .94rem;
+  border-radius: 2rem; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+}
+.engage-tabs button:hover { border-color: #197562; }
+.engage-tabs button[aria-pressed=true] { background: #12483e; color: white; }
+.engage.dashboard-panel { max-height: min(75vh, 44rem); overflow-y: auto; }
+.engage article { margin-top: .75rem; padding: .85rem 1rem; background: #f6f9f7; border: 1px solid #dde9e2; border-radius: .85rem; }
+.engage small { display: block; color: #526c67; font-weight: 400; margin: .3rem 0; }
+.engage-link, .engage-stars button { background: transparent; border: 0; cursor: pointer; padding: .2rem 0; font: inherit; }
+.engage-link { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: .5rem; font-weight: 650; color: #144a41; text-align: left; }
+.engage-link:hover { text-decoration: underline; }
+.engage-stars { gap: 0; }
+.engage-stars button { padding: .5rem .35rem; color: #aa6900; }
+.engage textarea.input { width: 100%; height: auto; resize: vertical; margin: .45rem 0; background: white; }
+.engage-thread { white-space: pre-wrap; margin-top: .65rem; }
+.engage-thread blockquote { border-left: 3px solid #21866f; padding: .6rem .85rem; margin: .6rem 0; background: #eaf4ef; }
+.engage-settings label { display: flex; gap: .5rem; align-items: center; cursor: pointer; padding: .75rem; background: #f5f9f7; border-radius: .7rem; }
+.engage-settings input { accent-color: #176651; width: 18px; height: 18px; }
+.engage-settings small { width: 100%; }
+.engage [role=alert] { color: #ac2828; }
+.engage-invite strong { flex: 1 1 200px; font-size: .9rem; }
+.engage button:disabled { opacity: .65; cursor: default; }

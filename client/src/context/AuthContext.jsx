@@ -10,13 +10,15 @@ export function AuthProvider({ children }) {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const loadNotifications = useCallback(async () => {
-    if (!getToken()) {
+    const token = getToken();
+    if (!token) {
       setNotifications([]);
       setUnreadCount(0);
       return;
     }
     try {
       const data = await apiRequest('/notifications');
+      if (token !== getToken()) return;
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
     } catch {
@@ -46,6 +48,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshMe();
   }, [refreshMe]);
+
+  useEffect(() => {
+    if (user?.role !== 'student') return;
+    const timer = setInterval(loadNotifications, 60000);
+    return () => clearInterval(timer);
+  }, [user?.id, user?.role, loadNotifications]);
 
   const login = async (identifier, password) => {
     const data = await apiRequest('/auth/login', {

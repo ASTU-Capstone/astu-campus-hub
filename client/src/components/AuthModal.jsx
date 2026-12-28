@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -5,6 +6,7 @@ import { apiRequest } from '../api';
 import DepartmentSelect from './DepartmentSelect';
 
 export default function AuthModal({ isOpen, onClose }) {
+  const { t } = useLanguage();
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [identifier, setIdentifier] = useState('');
@@ -51,19 +53,12 @@ export default function AuthModal({ isOpen, onClose }) {
     }
   };
 
-  const quickFill = (demoEmail) => {
-    setMode('login');
-    setIdentifier(demoEmail);
-    setPassword('Password123!');
-    setError('');
-  };
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
-            {mode === 'login' ? 'Sign In to ASTU Notice Portal' : 'Student Registration'}
+            {mode === 'login' ? t("Sign In to ASTU Notice Portal") : t("Student Registration")}
           </h2>
           <button className="btn btn-outline btn-sm" onClick={onClose}>
             <X size={16} />
@@ -78,7 +73,7 @@ export default function AuthModal({ isOpen, onClose }) {
               setError('');
             }}
           >
-            Sign In
+            {t("Sign In")}
           </button>
           <button
             className={`tab-btn ${mode === 'register' ? 'active' : ''}`}
@@ -87,27 +82,27 @@ export default function AuthModal({ isOpen, onClose }) {
               setError('');
             }}
           >
-            Student Register
+            {t("Student Register")}
           </button>
         </div>
 
-        {error && <div className="alert-error">{error}</div>}
+        {error && <div className="alert-error">{t(error)}</div>}
 
         <form onSubmit={handleSubmit}>
           {mode === 'login' ? (
             <>
               <div className="form-group">
-                <label>University Email or ID</label>
+                <label>{t("University Email or ID")}</label>
                 <input
                   className="input"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="e.g. student@astu.edu.et or UGR/30645/15"
+                  placeholder={t("University Email or ID")}
                   required
                 />
               </div>
               <div className="form-group">
-                <label>Password</label>
+                <label>{t("Password")}</label>
                 <input
                   type="password"
                   className="input"
@@ -121,7 +116,7 @@ export default function AuthModal({ isOpen, onClose }) {
             <>
               <div className="form-row">
                 <div className="form-group">
-                  <label>University ID</label>
+                  <label>{t("University ID")}</label>
                   <input
                     className="input"
                     value={universityId}
@@ -131,18 +126,18 @@ export default function AuthModal({ isOpen, onClose }) {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Full Name</label>
+                  <label>{t("Full Name")}</label>
                   <input
                     className="input"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Full Name"
+                    placeholder={t("Full Name")}
                     required
                   />
                 </div>
               </div>
               <div className="form-group">
-                <label>University Email</label>
+                <label>{t("University Email")}</label>
                 <input
                   type="email"
                   className="input"
@@ -154,16 +149,16 @@ export default function AuthModal({ isOpen, onClose }) {
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label>Department</label>
+                  <label>{t("Department")}</label>
                   <DepartmentSelect
                     departments={departments}
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
-                    placeholder="Select Department"
+                    placeholder={t("Select Department")}
                   />
                 </div>
                 <div className="form-group">
-                  <label>Password (min 8 chars)</label>
+                  <label>{t("Password (min 8 chars)")}</label>
                   <input
                     type="password"
                     className="input"
@@ -178,26 +173,9 @@ export default function AuthModal({ isOpen, onClose }) {
           )}
 
           <button className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Student Account'}
+            {submitting ? t("Please wait...") : mode === 'login' ? t("Sign In") : t("Create Student Account")}
           </button>
         </form>
-
-        <div className="demo-accounts">
-          <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
-            Quick-fill Demo Accounts (Password: Password123!):
-          </div>
-          <div className="demo-grid">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('student@astu.edu.et')}>
-              Student
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('publisher@astu.edu.et')}>
-              Publisher
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('admin@astu.edu.et')}>
-              Admin
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );
