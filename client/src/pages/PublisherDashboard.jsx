@@ -1,12 +1,16 @@
+import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Edit3, Trash2, Clock3, FileText } from 'lucide-react';
+import { Plus, Edit3, Trash2, Clock3, FileText, Search } from 'lucide-react';
 import { apiRequest } from '../api';
 import NoticeCard from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
 export default function PublisherDashboard({ onSelectNotice, adminMode = false }) {
   const { t } = useLanguage();
+  const titleRef = React.useRef(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
   const [myNotices, setMyNotices] = useState([]);
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -45,6 +49,13 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   useEffect(() => {
     loadData().catch((loadError) => setError(loadError.message || t("Unable to load announcements.")));
   }, [loadData]);
+
+  useEffect(() => {
+    if (showForm) {
+      titleRef.current?.focus({ preventScroll: true });
+      titleRef.current?.scrollIntoView({ block: 'center' });
+    }
+  }, [showForm, editingId]);
 
   const resetForm = () => {
     setForm({
@@ -111,6 +122,8 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
         setMessage('Announcement published directly to the Official Notices feed!');
       }
       setShowForm(false);
+      setQuery('');
+      setStatus('');
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -129,46 +142,45 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
     }
   };
 
+  const searchTerm = query.trim().toLowerCase();
+  const filtered = myNotices.filter((notice) => {
+    if (status && notice.status !== status) return false;
+    return !searchTerm || [notice.title, notice.source_office, notice.category_name]
+      .some((value) => value && (value.toLowerCase().includes(searchTerm) || t(value).toLowerCase().includes(searchTerm)));
+  });
+
   const publishedCount = myNotices.filter((notice) => notice.status === 'published').length;
   const pendingCount = myNotices.filter((notice) => notice.status === 'pending').length;
 
   return (
     <div className="dashboard-page publisher-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
-        <span>ASTU Pulse</span>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{adminMode ? t("Official Notices") : t("Publisher Workspace")}</span>
-      </nav>
-      <div className="dashboard-welcome">
-        <div>
-          <span className="dashboard-eyebrow">{adminMode ? t("NOTICE MANAGEMENT") : t("PUBLISHER PORTAL")}</span>
-          <h1>{adminMode ? t("Publish official notices") : t("Publisher workspace")}</h1>
-          <p>{adminMode
-            ? t("Publish campus announcements directly and manage notices across departments.")
-            : t("Publish official notices directly to students and manage your announcements.")}</p>
+      {adminMode ? (
+        <div className="dashboard-panel-heading">
+          <h2>{t("Publish official notices")}</h2>
+          <button className="btn btn-primary" onClick={openCreate} disabled={loadingNotices || showForm}>
+            <Plus size={16} /> {t("New Announcement")}
+          </button>
         </div>
-        <button className="btn btn-primary" onClick={openCreate} disabled={loadingNotices}>
-          <Plus size={16} /> {t("New Announcement")}
-        </button>
-      </div>
+      ) : (
+        <DashboardBanner
+          label={t("PUBLISHER PORTAL")}
+          title={t("Publisher workspace")}
+          description={t("Publish official notices directly to students and manage your announcements.")}
+        >
+          <button className="btn btn-gold" onClick={openCreate} disabled={loadingNotices || showForm}>
+            <Plus size={17} /> {t("New Announcement")}
+          </button>
+        </DashboardBanner>
+      )}
 
       {message && <div className="alert-success">{t(message)}</div>}
       {error && <div className="alert-error">{t(error)}</div>}
 
       {!adminMode && (
         <section className="dashboard-metrics" aria-label={t("Announcement overview")}>
-          <article className="dashboard-metric">
-            <span className="dashboard-metric-icon"><Edit3 size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : myNotices.length}</strong><span>{t("Your announcements")}</span></div>
-          </article>
-          <article className="dashboard-metric">
-            <span className="dashboard-metric-icon"><FileText size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : publishedCount}</strong><span>{t("Published")}</span></div>
-          </article>
-          <article className="dashboard-metric">
-            <span className="dashboard-metric-icon"><Clock3 size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : pendingCount}</strong><span>{t("Pending review")}</span></div>
-          </article>
+          <Metric icon={Edit3} count={loadingNotices ? '—' : myNotices.length} label={t("Your announcements")} onClick={() => setStatus('')} />
+          <Metric icon={FileText} count={loadingNotices ? '—' : publishedCount} label={t("Published")} onClick={() => setStatus('published')} />
+          <Metric icon={Clock3} count={loadingNotices ? '—' : pendingCount} label={t("Pending review")} onClick={() => setStatus('pending')} />
         </section>
       )}
 
@@ -182,6 +194,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
               <label>{t("Title")}</label>
               <input
                 className="input"
+                ref={titleRef}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 required
@@ -284,7 +297,28 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
         </div>
       )}
 
+      <div className="publisher-tools">
+        <h2>{adminMode ? t("All Announcements") : t("Your announcements")}</h2>
+        <label>
+          <Search size={17} />
+          <input type="search" aria-label={t("Search notices")} placeholder={t("Search notices")}
+            value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <select className="select" aria-label={t("Status")} value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="">{t("All notices")}</option>
+          {['published', 'pending', 'rejected', 'withdrawn', 'archived'].map((value) => (
+            <option key={value} value={value}>{t(value)}</option>
+          ))}
+        </select>
+      </div>
       <div className="notice-list">
+        {!loadingNotices && myNotices.length > 0 && !filtered.length && (
+          <div className="card">
+            <button className="dashboard-inline-link" onClick={() => { setQuery(''); setStatus(''); }}>
+              {t("Clear all filters")}
+            </button>
+          </div>
+        )}
         {loadingNotices && (
           <div className="card dashboard-empty" role="status">{t("Loading announcements...")}</div>
         )}
@@ -293,11 +327,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
             {t("You have not published any announcements yet.")}
           </div>
         )}
-        {!loadingNotices && myNotices.length > 0 && myNotices.map((n) => (
-          <div key={n.id} style={{ position: 'relative' }}>
+        {!loadingNotices && filtered.map((n) => (
+          <div key={n.id} className="managed-notice">
             <NoticeCard notice={n} onClick={onSelectNotice} showStatus />
             {['published', 'pending', 'rejected'].includes(n.status) && (
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
+              <div className="notice-actions">
                 <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
                   <Edit3 size={14} /> {t("Edit")}
                 </button>

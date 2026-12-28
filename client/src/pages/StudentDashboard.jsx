@@ -1,12 +1,13 @@
+import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Bell, Building2, CalendarDays, ChevronRight, FileText, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
-import NoticeCard from '../components/NoticeCard';
+import Bulletin from '../components/Bulletin';
 
 export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, onSelectNotice }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user, unreadCount } = useAuth();
   const [notices, setNotices] = useState([]);
   const [eventsCategoryId, setEventsCategoryId] = useState('');
@@ -36,64 +37,95 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
     };
   }, []);
 
-  const { latestNotices, upcomingEvents } = useMemo(() => {
-    const now = Date.now();
+  const { latestNotices, upcomingEvents, schedule } = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const schedule = notices.flatMap((notice) =>
+      ['deadline_date', 'event_date'].flatMap((field) => {
+        if (!notice[field]) return [];
+        const date = new Date(notice[field]);
+        return date >= today ? [{ notice, date, field }] : [];
+      })
+    ).sort((a, b) => a.date - b.date);
     const newestFirst = (left, right) =>
       new Date(right.publication_date || right.created_at) -
       new Date(left.publication_date || left.created_at);
 
     return {
       latestNotices: [...notices].sort(newestFirst).slice(0, 3),
-      upcomingEvents: notices.filter(
-        (notice) => notice.event_date && new Date(notice.event_date).getTime() >= now
-      ),
+      upcomingEvents: schedule.filter(({ field }) => field === 'event_date'),
+      schedule: schedule.slice(0, 4),
     };
   }, [notices]);
 
   return (
     <div className="dashboard-page student-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
-        <span>ASTU Pulse</span>
-        <ChevronRight size={15} aria-hidden="true" />
-        <span aria-current="page">{t("Student Dashboard")}</span>
-      </nav>
-
-      <section className="dashboard-welcome">
-        <div>
-          <span className="dashboard-eyebrow">{t("STUDENT PORTAL")}</span>
-          <h1>{t("Welcome,")} {user?.full_name?.split(' ')[0] || t("Student")}.</h1>
-          <p>{t("Your campus notices, events, and account details in one place.")}</p>
-        </div>
-        <button className="btn btn-primary" onClick={onNavigateProfile}>
+      <DashboardBanner
+        label={t("STUDENT PORTAL")}
+        title={<> {t("Welcome,")} <em>{user?.full_name?.split(' ')[0] || t("Student")}.</em></>}
+        description={t("Your campus notices, events, and account details in one place.")}
+      >
+        <button className="btn btn-gold" onClick={onNavigateProfile}>
           <UserRound size={17} /> {t("View Profile")}
         </button>
-      </section>
+      </DashboardBanner>
 
       {error && <div className="alert-error" role="alert">{t(error)}</div>}
 
       <section className="dashboard-metrics" aria-label={t("Student portal overview")}>
-        <article className="dashboard-metric">
-          <span className="dashboard-metric-icon"><FileText size={18} /></span>
-          <div>
-            <strong>{loading || error ? '—' : notices.length}</strong>
-            <span>{t("Published notices")}</span>
-          </div>
-        </article>
-        <article className="dashboard-metric">
-          <span className="dashboard-metric-icon"><CalendarDays size={18} /></span>
-          <div>
-            <strong>{loading || error ? '—' : upcomingEvents.length}</strong>
-            <span>{t("Upcoming events")}</span>
-          </div>
-        </article>
-        <article className="dashboard-metric">
-          <span className="dashboard-metric-icon"><Bell size={18} /></span>
-          <div>
-            <strong>{unreadCount}</strong>
-            <span>{t("Unread notifications")}</span>
-          </div>
-        </article>
+        <Metric icon={FileText} count={loading || error ? '—' : notices.length} label={t("Published notices")} onClick={() => onNavigateFeed()} />
+        <Metric icon={CalendarDays} count={loading || error ? '—' : upcomingEvents.length} label={t("Upcoming events")} />
+        <Metric icon={Bell} count={unreadCount} label={t("Unread notifications")} />
       </section>
+
+      <div className="student-dashboard-columns">
+        <section className="dashboard-panel student-recent-section">
+          <div className="dashboard-panel-heading">
+            <div>
+              <span className="dashboard-eyebrow">{t("FROM AROUND CAMPUS")}</span>
+              <h2>{t("Latest notices")}</h2>
+            </div>
+            <button type="button" className="dashboard-inline-link" onClick={() => onNavigateFeed()}>
+              {t("All notices")} <ArrowRight size={15} />
+            </button>
+          </div>
+          {loading ? (
+            <p className="dashboard-empty" role="status">{t("Loading the latest notices...")}</p>
+          ) : error ? (
+            <p className="dashboard-empty">{t("Notices are temporarily unavailable.")}</p>
+          ) : latestNotices.length === 0 ? (
+            <p className="dashboard-empty">{t("There are no published notices yet.")}</p>
+          ) : (
+            <div className="student-bulletins">
+              {latestNotices.map((notice) => (
+                <Bulletin key={notice.id} notice={notice} onSelect={onSelectNotice} />
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="dashboard-panel agenda">
+          <div className="dashboard-panel-heading">
+            <div>
+              <span className="dashboard-eyebrow">{t("Mark your calendar")}</span>
+              <h2>{t("Upcoming Deadlines & Events")}</h2>
+            </div>
+          </div>
+          {schedule.map(({ notice, field, date }) => (
+            <button key={notice.id + field} onClick={() => onSelectNotice(notice)}>
+              <time dateTime={date.toISOString()}>
+                {date.toLocaleDateString(language, { month: 'short' })}
+                <strong>{date.getDate()}</strong>
+              </time>
+              <span>
+                <small>{field === 'event_date' ? t("Event:") : t("Deadline:")} {t(notice.category_name)}</small>
+                {t(notice.title)}
+              </span>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+          {!schedule.length && <p className="dashboard-empty">{loading ? t("Loading announcements...") : error ? t("Notices are temporarily unavailable.") : t("No upcoming deadlines or events found.")}</p>}
+        </section>
+      </div>
 
       <div className="student-dashboard-columns">
         <section className="dashboard-panel">
@@ -152,31 +184,6 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
         </section>
       </div>
 
-      <section className="dashboard-panel student-recent-section">
-        <div className="dashboard-panel-heading">
-          <div>
-            <span className="dashboard-eyebrow">{t("FROM AROUND CAMPUS")}</span>
-            <h2>{t("Latest notices")}</h2>
-            <p>{t("Recently published university updates.")}</p>
-          </div>
-          <button type="button" className="dashboard-inline-link" onClick={() => onNavigateFeed()}>
-            {t("All notices")} <ArrowRight size={15} />
-          </button>
-        </div>
-        {loading ? (
-          <p className="dashboard-empty" role="status">{t("Loading the latest notices...")}</p>
-        ) : error ? (
-          <p className="dashboard-empty">{t("Notices are temporarily unavailable.")}</p>
-        ) : latestNotices.length === 0 ? (
-          <p className="dashboard-empty">{t("There are no published notices yet.")}</p>
-        ) : (
-          <div className="pulse-notice-grid">
-            {latestNotices.map((notice) => (
-              <NoticeCard key={notice.id} notice={notice} onClick={onSelectNotice} />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

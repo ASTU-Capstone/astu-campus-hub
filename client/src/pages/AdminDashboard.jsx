@@ -1,6 +1,7 @@
+import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Archive, Plus } from 'lucide-react';
+import { Archive, Plus, LayoutGrid, Send, ListChecks, Files, Users, Building2, Clock3, CircleX, Activity } from 'lucide-react';
 import { apiRequest } from '../api';
 import { formatDate } from '../components/NoticeCard';
 import PublisherDashboard from './PublisherDashboard';
@@ -48,8 +49,10 @@ export default function AdminDashboard({ onSelectNotice }) {
   }, []);
 
   useEffect(() => {
-    loadAll().catch((e) => setErr(e.message));
-  }, [loadAll]);
+    if (tab !== 'publish' && tab !== 'review') {
+      loadAll().catch((e) => setErr(e.message));
+    }
+  }, [loadAll, tab]);
 
   const handleRoleChange = async (userId, role) => {
     setErr('');
@@ -143,38 +146,35 @@ export default function AdminDashboard({ onSelectNotice }) {
 
   return (
     <div className="dashboard-page admin-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
-        <span>ASTU Pulse</span>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{t("Administrator Workspace")}</span>
-      </nav>
-      <div className="dashboard-welcome">
-        <div>
-          <span className="dashboard-eyebrow">{t("PORTAL ADMINISTRATION")}</span>
-          <h1>{t("Administrator workspace")}</h1>
-          <p>{t("Manage campus notices, accounts, departments, and portal activity.")}</p>
-        </div>
-      </div>
+      <DashboardBanner
+        label={t("PORTAL ADMINISTRATION")}
+        title={t("Administrator workspace")}
+        description={t("Manage campus notices, accounts, departments, and portal activity.")}
+      >
+        <button className="btn btn-gold" onClick={() => setTab('publish')}>
+          <Send size={16} /> {t("Publish Notices")}
+        </button>
+      </DashboardBanner>
 
       {msg && <div className="alert-success">{t(msg)}</div>}
       {err && <div className="alert-error">{t(err)}</div>}
 
       <div className="tabs">
         {[
-          ['overview', t("Overview & Logs")],
-          ['publish', t("Publish Notices")],
-          ['review', t("Review Queue")],
-          ['announcements', t("All Announcements")],
-          ['users', t("Users & Roles")],
-          ['taxonomy', t("Departments & Categories")],
-        ].map(([key, label]) => (
+          ['overview', t("Overview & Logs"), LayoutGrid],
+          ['publish', t("Publish Notices"), Send],
+          ['review', t("Review Queue"), ListChecks],
+          ['announcements', t("All Announcements"), Files],
+          ['users', t("Users & Roles"), Users],
+          ['taxonomy', t("Departments & Categories"), Building2],
+        ].map(([key, label, Icon]) => (
           <button
             key={key}
             className={`tab-btn ${tab === key ? 'active' : ''}`}
             aria-pressed={tab === key}
             onClick={() => setTab(key)}
           >
-            {label}
+            <Icon size={16} /> {label}
           </button>
         ))}
       </div>
@@ -184,31 +184,16 @@ export default function AdminDashboard({ onSelectNotice }) {
 
       {tab === 'overview' && stats && (
         <>
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-value">{stats.announcements.published}</div>
-              <div className="stat-label">{t("Published Notices")}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.announcements.pending}</div>
-              <div className="stat-label">{t("Pending Approval")}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.announcements.rejected}</div>
-              <div className="stat-label">{t("Rejected")}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.activeUsers}</div>
-              <div className="stat-label">{t("Active Users")}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-value">{stats.departments}</div>
-              <div className="stat-label">{t("Departments")}</div>
-            </div>
+          <div className="dashboard-metrics admin-metrics">
+            <Metric icon={Files} count={stats.announcements.published} label={t("Published Notices")} onClick={() => setTab('announcements')} />
+            <Metric icon={Clock3} count={stats.announcements.pending} label={t("Pending Approval")} onClick={() => setTab('review')} />
+            <Metric icon={CircleX} count={stats.announcements.rejected} label={t("Rejected")} />
+            <Metric icon={Users} count={stats.activeUsers} label={t("Active Users")} onClick={() => setTab('users')} />
+            <Metric icon={Building2} count={stats.departments} label={t("Departments")} onClick={() => setTab('taxonomy')} />
           </div>
 
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>{t("Recent Activity & Audit Logs")}</h3>
+          <div className="card activity-panel">
+            <h3><Activity size={20} /> {t("Recent Activity & Audit Logs")}</h3>
             <div className="table-wrap">
               <table>
                 <thead>

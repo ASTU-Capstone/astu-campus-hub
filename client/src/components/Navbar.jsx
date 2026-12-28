@@ -77,7 +77,7 @@ export default function Navbar({
   };
 
   return (
-    <header className={`navbar ${workspaceMode ? 'navbar-workspace' : ''}`}>
+    <header className={`navbar ${workspaceMode ? 'navbar-workspace navbar-home' : activePage === 'home' ? 'navbar-home' : ''}`}>
       <div className="navbar-inner">
         <button
           type="button"
@@ -92,7 +92,7 @@ export default function Navbar({
             <img src={astuLogo} alt="" className="brand-logo-img" />
           </div>
           <div className="brand-text">
-            <h1>ASTU Pulse</h1>
+            <h1>ASTU <b>Pulse</b></h1>
             <span>{workspaceMode ? workspaceTitle : t('Digital Campus Notice & Event Aggregator')}</span>
           </div>
         </button>
@@ -108,7 +108,7 @@ export default function Navbar({
               <span className="workspace-browse-label">{t("Dashboard")}</span>
             </button>
             <button
-              className="nav-btn"
+              className={activePage === 'feed' ? 'nav-btn active' : 'nav-btn'}
               onClick={() => navigate('feed')}
               aria-label={t("Browse notices")}
             >

@@ -92,7 +92,6 @@ export default function App() {
           <LandingPage
             user={user}
             onNavigateFeed={handleNavigateFeed}
-            onOpenAuth={() => setAuthOpen(true)}
             onNavigateDashboard={handleNavigateDashboard}
             onSelectNotice={setSelectedNotice}
           />
