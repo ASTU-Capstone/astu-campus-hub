@@ -1,47 +1,135 @@
-# Digital Campus Notice and Event Aggregator (ASTU)
+<h1 align="center">ASTU Pulse</h1>
 
-A secure, centralized, and verified web-based university information management system implemented from the project proposal.
+<p align="center">
+  <strong>Campus notices, academic deadlines, and events at Adama Science and Technology University</strong>
+</p>
 
-## Architecture & Tech Stack
-- **Frontend**: React + Vite (`client/`)
-- **Backend**: Node.js + Express.js (`server/`)
-- **Database**: **Neon PostgreSQL** (via `pg` and `DATABASE_URL` in `server/.env`), with an automatic local SQLite fallback (`node:sqlite`) when `DATABASE_URL` is not yet configured.
+<p align="center">
+  English &nbsp;·&nbsp; Afaan Oromoo &nbsp;·&nbsp; አማርኛ
+</p>
 
-## Connecting Your Online Neon Database
-1. Create a project in [Neon](https://neon.tech) and copy your PostgreSQL connection string (`postgresql://USER:PASSWORD@HOST/neondb?sslmode=require`).
-2. Copy `server/.env.example` to `server/.env` and paste your `DATABASE_URL`:
-   ```env
-   DATABASE_URL=postgresql://USER:PASSWORD@ep-your-host.aws.neon.tech/neondb?sslmode=require
-   PORT=5000
-   JWT_SECRET=your-secret-key
-   ```
-3. Start the backend server — it will automatically execute `server/src/db/neon_schema.sql` and seed initial ASTU departments, categories, demo accounts, and sample notices on your Neon database.
+<p align="center">
+  <a href="#product-tour">Product tour</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#database-setup">Database setup</a> &nbsp;·&nbsp;
+  <a href="#development">Development</a>
+</p>
 
-## Running Locally
-In one terminal (Backend API on port `5000`):
-```powershell
-cd server
-npm run dev
-```
+![ASTU Pulse homepage with campus search, department filters, and priority announcements](doc/screenshots/home.jpg)
 
-In a second terminal (React Frontend on port `5173`):
-```powershell
-cd client
-npm run dev
-```
+ASTU Pulse helps students find official university updates and see what needs their attention next. Visitors can browse published notices without signing in. University staff can publish announcements, manage corrections, and review activity from dedicated workspaces.
 
-## Running Automated API Tests
-```powershell
-cd server
-npm test
-```
+## Product tour
 
-## Demo Accounts (Password: `Password123!`)
-| Role | Email | University ID |
-|---|---|---|
-| Student | `student@astu.edu.et` | `UGR/30645/15` |
-| Publisher | `publisher@astu.edu.et` | `STF/1042/14` |
-| Admin | `admin@astu.edu.et` | `ADM/0001/10` |
+| Explore | What you can do |
+| --- | --- |
+| **Notice feed** | Search by keyword, department, or issuing office. Filter by category and sort by priority or publication date. |
+| **Campus calendar** | Select a marked date, browse upcoming and past events, and open the original announcement. |
+| **Student dashboard** | Check unread notifications, recent notices, and upcoming deadlines alongside your profile. |
+| **Publisher workspace** | Publish directly, mark important notices, and search, edit, or withdraw your own announcements. |
+| **Administrator workspace** | Review pending submissions, manage accounts and roles, organize departments and categories, and inspect activity logs. |
 
-The system has three account roles: students browse verified notices, publishers submit and manage
-their own notices, and administrators review submissions and manage portal settings. 
+| [Campus calendar](doc/screenshots/events.jpg) | [Student dashboard](doc/screenshots/student.jpg) |
+| :---: | :---: |
+| [![Monthly calendar and dated event list](doc/screenshots/events.jpg)](doc/screenshots/events.jpg) | [![Student overview with recent notices and a personal agenda](doc/screenshots/student.jpg)](doc/screenshots/student.jpg) |
+| **[Publisher workspace](doc/screenshots/publisher.jpg)** | **[Administrator workspace](doc/screenshots/admin.jpg)** |
+| [![Publisher tools for searching and managing notices](doc/screenshots/publisher.jpg)](doc/screenshots/publisher.jpg) | [![Administrator overview with review queue and activity log](doc/screenshots/admin.jpg)](doc/screenshots/admin.jpg) |
+
+*Select a screenshot to view it at full size. The previews show sample data.*
+
+### Ask Pulse AI
+
+Open the chat bubble in the bottom-right corner and try a question in any supported language.
+
+| Language | Example |
+| --- | --- |
+| English | When is the scholarship deadline? |
+| Afaan Oromoo | Taateewwan naaf filadhu. |
+| አማርኛ | የሬጅስትራር ቢሮ ምን አገልግሎት ይሰጣል? |
+
+Pulse AI matches questions to published notices and department records. It can prioritize events based on a signed-in user's department and interests mentioned in the conversation. Open a source card to check the original notice. The assistant runs on the project server without an external AI API key.
+
+**Chat history** is stored in the database. Signed-in users can return to their history across sessions. Guests can reopen a conversation in the same browser tab. Closing the panel preserves saved messages. Use **Delete history** to remove them, especially on a shared device.
+
+**Language preferences** are saved in the browser. The interface supports all three languages. Newly published text stays in its original language unless a translation is available.
+
+## Quick start
+
+Use **Node.js 24**, npm, and Git. The default local setup uses SQLite and requires no cloud account.
+
+### 1. Clone and install
+
+~~~sh
+git clone https://github.com/ASTU-Capstone/astu-campus-hub.git
+cd astu-campus-hub
+npm ci --prefix server
+npm ci --prefix client
+~~~
+
+### 2. Start the API
+
+From the repository root, run the following command in the first terminal.
+
+~~~sh
+npm run dev --prefix server
+~~~
+
+Open the [API health check](http://localhost:5000/api/health) and look for `"status":"ok"`.
+
+### 3. Start the website
+
+Open a second terminal in the repository root.
+
+~~~sh
+npm run dev --prefix client
+~~~
+
+Visit **[ASTU Pulse](http://localhost:5173)** or jump to the [events calendar](http://localhost:5173/#events). To create a student account, select **Sign In / Register → Student Register**. An administrator can assign publisher or administrator access.
+
+## Database setup
+
+| Option | Configuration |
+| --- | --- |
+| **SQLite** | Leave `DATABASE_URL` unset. The server creates `server/data/campus_notices.sqlite` on first launch. Use `DB_PATH` to choose a different file. |
+| **Neon PostgreSQL** | Set `DATABASE_URL` in `server/.env`. The API applies the [PostgreSQL schema](server/src/db/neon_schema.sql) at startup. |
+
+> [!IMPORTANT]
+> An empty database is populated with sample notices and demo accounts, including privileged accounts. Before exposing the app publicly, review the [seed logic](server/src/db/database.js), disable or replace demo accounts, and set a unique `JWT_SECRET`. Keep `server/.env` out of version control.
+
+### Optional Neon configuration
+
+For a fresh setup, copy [server/.env.example](server/.env.example) to `server/.env`. If the file already exists, edit it in place. Replace the placeholders with your own values and restart the API.
+
+~~~dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/neondb?sslmode=require
+PORT=5000
+JWT_SECRET=replace-with-a-random-secret
+~~~
+
+The [Vite development proxy](client/vite.config.js) forwards `/api` requests to port `5000`. Update its target if you change the API port.
+
+## Development
+
+Run these commands from the repository root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm test --prefix server` | Run API, permissions, database migration, and chat history tests against isolated SQLite databases. |
+| `node client/src/assistant/engine.test.js` | Check multilingual queries, date handling, recommendations, and follow-up questions. |
+| `npm run build --prefix client` | Build the React application into `client/dist/`. |
+| `npm start --prefix server` | Start the Express API without file watching. |
+
+### Project structure
+
+| Path | Responsibility |
+| --- | --- |
+| [client/src/pages](client/src/pages) | React landing page, notice feed, profiles, and role dashboards |
+| [client/src/components](client/src/components) | Shared navigation, calendar, notice cards, and dialogs |
+| [client/src/assistant](client/src/assistant) | Chat interface, history client, and question-matching engine |
+| [client/src/translations.json](client/src/translations.json) | Afaan Oromoo and Amharic translations keyed by English text |
+| [server/src/routes](server/src/routes) | Express endpoints for authentication, publishing, notifications, chat, and administration |
+| [server/src/db](server/src/db) | SQLite and PostgreSQL adapters, schemas, and seed data |
+
+The [chat route](server/src/routes/chat.js) imports the matching engine from the client source tree. Keep both directories together when deploying the API. Serve the client build separately and route `/api` requests to Express.
+
+[Software requirements specification (.docx)](doc/Modified_SRS_Digital_Campus_Notice_Event_Aggregator.docx)
