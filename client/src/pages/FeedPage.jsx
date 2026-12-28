@@ -1,16 +1,17 @@
+import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, CalendarClock, Filter, RotateCcw } from 'lucide-react';
 import { apiRequest } from '../api';
 import NoticeCard, { formatDate } from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
-function getDaysBadge(iso) {
+function getDaysBadge(iso, t) {
   if (!iso) return null;
   const diffDays = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
   if (diffDays < 0) return null;
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Tomorrow';
-  return `In ${diffDays} days`;
+  if (diffDays === 0) return t("Today");
+  if (diffDays === 1) return t("Tomorrow");
+  return t('In {count} days').replace('{count}', diffDays);
 }
 
 export default function FeedPage({
@@ -19,6 +20,7 @@ export default function FeedPage({
   initialCategoryId = '',
   initialDepartmentId = '',
 }) {
+  const { t, language } = useLanguage();
   const [announcements, setAnnouncements] = useState([]);
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -83,13 +85,13 @@ export default function FeedPage({
     <div>
       <div className="page-header">
         <div>
-          <h2>Published Notices &amp; Campus Events</h2>
+          <h2>{t("Published Notices & Campus Events")}</h2>
           <p>
-            Find announcements published by authorized university and department accounts.
+            {t("Find announcements published by authorized university and department accounts.")}
           </p>
         </div>
         <span className="badge badge-published" style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem' }}>
-          {announcements.length} {announcements.length === 1 ? 'Published notice' : 'Published notices'}
+          {announcements.length} {announcements.length === 1 ? t("Published notice") : t("Published notices")}
         </span>
       </div>
 
@@ -103,7 +105,7 @@ export default function FeedPage({
             <input
               className="input"
               style={{ paddingLeft: '2.35rem' }}
-              placeholder="Search notices by keyword, title, or issuing office..."
+              placeholder={t("Search notices by keyword, title, or issuing office...")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -113,7 +115,7 @@ export default function FeedPage({
             departments={departments}
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value)}
-            placeholder="All Departments & Offices"
+            placeholder={t("All Departments & Offices")}
           />
 
           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -121,10 +123,10 @@ export default function FeedPage({
               className={`btn ${upcomingOnly ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setUpcomingOnly((v) => !v)}
             >
-              <Filter size={15} /> Upcoming
+              <Filter size={15} /> {t("Upcoming")}
             </button>
             {hasFilters && (
-              <button className="btn btn-outline" onClick={clearFilters} title="Clear all filters">
+              <button className="btn btn-outline" onClick={clearFilters} title={t("Clear all filters")}>
                 <RotateCcw size={15} />
               </button>
             )}
@@ -136,7 +138,7 @@ export default function FeedPage({
             className={`chip ${categoryId === '' ? 'active' : ''}`}
             onClick={() => setCategoryId('')}
           >
-            All Categories
+            {t("All Categories")}
           </button>
           {categories.map((c) => (
             <button
@@ -148,7 +150,7 @@ export default function FeedPage({
                 className="category-dot"
                 style={{ background: String(categoryId) === String(c.id) ? '#fde68a' : c.color || '#1d4ed8' }}
               />
-              {c.name}
+              {t(c.name)}
             </button>
           ))}
         </div>
@@ -158,16 +160,16 @@ export default function FeedPage({
         <div className="notice-list">
           {loading ? (
             <div className="card" style={{ color: '#64748b', textAlign: 'center', padding: '2.5rem' }}>
-              Loading published notices...
+              {t("Loading published notices...")}
             </div>
           ) : announcements.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', color: '#64748b', padding: '3rem 1.5rem' }}>
               <p style={{ margin: '0 0 0.85rem', fontWeight: 600 }}>
-                No published notices match your current search or filter criteria.
+                {t("No published notices match your current search or filter criteria.")}
               </p>
               {hasFilters && (
                 <button className="btn btn-outline btn-sm" onClick={clearFilters}>
-                  Reset Filters
+                  {t("Reset Filters")}
                 </button>
               )}
             </div>
@@ -180,16 +182,16 @@ export default function FeedPage({
 
         <aside className="card sidebar-card">
           <h3 style={{ margin: '0 0 0.85rem', fontSize: '1.02rem', display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#0b1f3a' }}>
-            <CalendarClock size={18} color="#1d4ed8" /> Upcoming Deadlines &amp; Events
+            <CalendarClock size={18} color="#1d4ed8" /> {t("Upcoming Deadlines & Events")}
           </h3>
           {upcomingItems.length === 0 ? (
             <p style={{ color: '#64748b', fontSize: '0.86rem', margin: 0 }}>
-              No upcoming deadlines or events found.
+              {t("No upcoming deadlines or events found.")}
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
               {upcomingItems.map((item) => {
-                const badgeText = getDaysBadge(item.deadline_date || item.event_date);
+                const badgeText = getDaysBadge(item.deadline_date || item.event_date, t);
                 return (
                   <div
                     key={item.id}
@@ -198,7 +200,7 @@ export default function FeedPage({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.4rem', marginBottom: '0.25rem' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.86rem', color: '#0f172a' }}>
-                        {item.title}
+                        {t(item.title)}
                       </div>
                       {badgeText && (
                         <span
@@ -217,8 +219,8 @@ export default function FeedPage({
                       )}
                     </div>
                     <div style={{ fontSize: '0.77rem', color: '#475569' }}>
-                      {item.deadline_date && <div>Deadline: {formatDate(item.deadline_date)}</div>}
-                      {item.event_date && <div>Event: {formatDate(item.event_date)}</div>}
+                      {item.deadline_date && <div>{t("Deadline:")} {formatDate(language, item.deadline_date)}</div>}
+                      {item.event_date && <div>{t("Event:")} {formatDate(language, item.event_date)}</div>}
                     </div>
                   </div>
                 );

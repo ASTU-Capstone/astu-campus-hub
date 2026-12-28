@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -15,6 +16,7 @@ import campusWalkwayImg from '../assets/Ethiopia-Student-G.webp';
 import studentCollabImg from '../assets/Ethiopia-university-admissions-.webp';
 
 function SectionHeading({ eyebrow, title, description, action }) {
+  const { t } = useLanguage();
   return (
     <div className="pulse-section-heading">
       <div>
@@ -28,11 +30,12 @@ function SectionHeading({ eyebrow, title, description, action }) {
 }
 
 function EmptySection({ loading, error, emptyText }) {
+  const { t } = useLanguage();
   if (loading) {
-    return <p className="pulse-empty" role="status">Loading portal information…</p>;
+    return <p className="pulse-empty" role="status">{t("Loading portal information…")}</p>;
   }
   if (error) {
-    return <p className="pulse-empty" role="status">Portal information is temporarily unavailable.</p>;
+    return <p className="pulse-empty" role="status">{t("Portal information is temporarily unavailable.")}</p>;
   }
   return <p className="pulse-empty">{emptyText}</p>;
 }
@@ -44,6 +47,7 @@ export default function LandingPage({
   onNavigateDashboard,
   onSelectNotice,
 }) {
+  const { t, language } = useLanguage();
   const [notices, setNotices] = useState([]);
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -118,88 +122,87 @@ export default function LandingPage({
         <div className="pulse-hero-overlay" />
         <div className="pulse-hero-inner">
           <div className="pulse-hero-copy">
-            <span className="pulse-hero-kicker">ASTU CAMPUS INFORMATION PORTAL</span>
+            <span className="pulse-hero-kicker">{t("ASTU CAMPUS INFORMATION PORTAL")}</span>
             <h1 id="pulse-hero-title">
-              Campus updates,
-              <span> all in one place.</span>
+              {t("Campus updates,")}
+              <span> {t("all in one place.")}</span>
             </h1>
             <p>
-              Find university notices, department updates, deadlines, and campus events in one
-              easy-to-use place.
+              {t("Find university notices, department updates, deadlines, and campus events in one easy-to-use place.")}
             </p>
             <div className="pulse-hero-actions">
               <button className="btn btn-gold btn-lg" onClick={() => onNavigateFeed()}>
-                Browse notices <ArrowRight size={17} />
+                {t("Browse notices")} <ArrowRight size={17} />
               </button>
               {user ? (
                 <button className="btn btn-glass btn-lg" onClick={onNavigateDashboard}>
-                  Open my workspace
+                  {t("Open my workspace")}
                 </button>
               ) : (
                 <button className="btn btn-glass btn-lg" onClick={onOpenAuth}>
-                  Sign in or register
+                  {t("Sign in or register")}
                 </button>
               )}
             </div>
           </div>
 
-          <div className="pulse-stats-panel" aria-label="Current portal statistics">
-            <span className="pulse-stats-label">Campus at a glance</span>
+          <div className="pulse-stats-panel" aria-label={t("Current portal statistics")}>
+            <span className="pulse-stats-label">{t("Campus at a glance")}</span>
             <div className="pulse-stats-grid">
               <div className="pulse-stat">
                 <FileText size={18} aria-hidden="true" />
                 <strong>{loading || portalError ? '—' : notices.length}</strong>
-                <span>Published notices</span>
+                <span>{t("Published notices")}</span>
               </div>
               <div className="pulse-stat">
                 <Building2 size={18} aria-hidden="true" />
                 <strong>{loading || portalError ? '—' : departments.length}</strong>
-                <span>Departments</span>
+                <span>{t("Departments")}</span>
               </div>
               <div className="pulse-stat">
                 <BellRing size={18} aria-hidden="true" />
                 <strong>{loading || portalError ? '—' : categories.length}</strong>
-                <span>Notice categories</span>
+                <span>{t("Notice categories")}</span>
               </div>
             </div>
             <span className="pulse-stats-footnote">
-              {portalError ? 'Live data could not be loaded.' : 'Counts update from the portal.'}
+              {portalError ? t("Live data could not be loaded.") : t("Counts update from the portal.")}
             </span>
           </div>
 
           <form className="pulse-search" onSubmit={handleSearch} role="search">
             <label className="pulse-search-field">
-              <span className="pulse-sr-only">Search notices</span>
+              <span className="pulse-sr-only">{t("Search notices")}</span>
               <Search size={18} aria-hidden="true" />
               <input
                 type="search"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search notices, deadlines, or offices"
+                placeholder={t("Search notices, deadlines, or offices")}
               />
             </label>
-            <label className="pulse-sr-only" htmlFor="home-department-filter">Filter by department</label>
+            <label className="pulse-sr-only" htmlFor="home-department-filter">{t("Filter by department")}</label>
             <DepartmentSelect
               id="home-department-filter"
               departments={departments}
               value={departmentId}
               onChange={(event) => setDepartmentId(event.target.value)}
-              placeholder="All departments"
+              placeholder={t("All departments")}
             />
-            <label className="pulse-sr-only" htmlFor="home-category-filter">Filter by category</label>
+            <label className="pulse-sr-only" htmlFor="home-category-filter">{t("Filter by category")}</label>
             <select
               id="home-category-filter"
               className="select"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
             >
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
               {categories.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+                <option key={category.id} value={category.id}>{t(category.name)}</option>
               ))}
             </select>
             <button type="submit" className="btn btn-primary pulse-search-button">
-              Search
+              {t("Search")}
             </button>
           </form>
         </div>
@@ -207,9 +210,9 @@ export default function LandingPage({
 
       <section className="pulse-section pulse-section--compact" id="important-notices">
         <SectionHeading
-          eyebrow="Priority updates"
-          title="Important announcements"
-          description="Priority notices published by university offices and departments."
+          eyebrow={t("Priority updates")}
+          title={t("Important announcements")}
+          description={t("Priority notices published by university offices and departments.")}
         />
         {importantNotices.length > 0 ? (
           <div className="pulse-notice-grid">
@@ -218,19 +221,19 @@ export default function LandingPage({
             ))}
           </div>
         ) : (
-          <EmptySection loading={loading} error={portalError} emptyText="There are no important announcements right now." />
+          <EmptySection loading={loading} error={portalError} emptyText={t("There are no important announcements right now.")} />
         )}
       </section>
 
       <section className="pulse-band" id="notices">
         <div className="pulse-section">
           <SectionHeading
-            eyebrow="Latest from ASTU"
-            title="Latest notices"
-            description="Recently published announcements from across campus."
+            eyebrow={t("Latest from ASTU")}
+            title={t("Latest notices")}
+            description={t("Recently published announcements from across campus.")}
             action={(
               <button className="pulse-text-link" onClick={() => onNavigateFeed()}>
-                All notices <ArrowRight size={16} />
+                {t("All notices")} <ArrowRight size={16} />
               </button>
             )}
           />
@@ -241,22 +244,22 @@ export default function LandingPage({
               ))}
             </div>
           ) : (
-            <EmptySection loading={loading} error={portalError} emptyText="No published notices are available yet." />
+            <EmptySection loading={loading} error={portalError} emptyText={t("No published notices are available yet.")} />
           )}
         </div>
       </section>
 
       <section className="pulse-section" id="events">
         <SectionHeading
-          eyebrow="Mark your calendar"
-          title="Upcoming events"
-          description="Campus events with a future event date."
+          eyebrow={t("Mark your calendar")}
+          title={t("Upcoming events")}
+          description={t("Campus events with a future event date.")}
           action={(
             <button
               className="pulse-text-link"
               onClick={() => onNavigateFeed(eventsCategory ? { categoryId: String(eventsCategory.id) } : {})}
             >
-              {eventsCategory ? 'Browse event notices' : 'Browse all notices'} <ArrowRight size={16} />
+              {eventsCategory ? t("Browse event notices") : t("Browse all notices")} <ArrowRight size={16} />
             </button>
           )}
         />
@@ -268,51 +271,50 @@ export default function LandingPage({
                 className="pulse-event-card"
                 key={event.id}
                 onClick={() => onSelectNotice(event)}
-                aria-label={`View event: ${event.title}`}
+                aria-label={`${t('View event')}: ${t(event.title)}`}
               >
                 <span className="pulse-event-date">
                   <CalendarDays size={18} aria-hidden="true" />
-                  {formatDate(event.event_date)}
+                  {formatDate(language, event.event_date)}
                 </span>
                 <span className="pulse-event-copy">
-                  <strong>{event.title}</strong>
-                  <span>{event.department_name || event.source_office}</span>
+                  <strong>{t(event.title)}</strong>
+                  <span>{t(event.department_name || event.source_office)}</span>
                 </span>
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             ))}
           </div>
         ) : (
-          <EmptySection loading={loading} error={portalError} emptyText="No upcoming events have been posted." />
+          <EmptySection loading={loading} error={portalError} emptyText={t("No upcoming events have been posted.")} />
         )}
       </section>
 
       <section className="pulse-campus-showcase" aria-labelledby="pulse-campus-title">
         <div className="pulse-campus-story">
           <div className="pulse-campus-copy">
-            <span className="pulse-eyebrow">Life at ASTU</span>
-            <h2 id="pulse-campus-title">Stay connected to campus.</h2>
+            <span className="pulse-eyebrow">{t("Life at ASTU")}</span>
+            <h2 id="pulse-campus-title">{t("Stay connected to campus.")}</h2>
             <p>
-              From department updates to the moments that bring students together, find useful
-              information for every part of university life.
+              {t("From department updates to the moments that bring students together, find useful information for every part of university life.")}
             </p>
             <button className="btn btn-gold" onClick={() => onNavigateFeed()}>
-              Explore campus notices <ArrowRight size={16} />
+              {t("Explore campus notices")} <ArrowRight size={16} />
             </button>
           </div>
           <div className="pulse-campus-gallery">
             <figure className="pulse-campus-photo pulse-campus-photo--gate">
-              <img src={astuGateImg} alt="A view of the Adama Science and Technology University campus entrance" loading="lazy" />
+              <img src={astuGateImg} alt={t("A view of the Adama Science and Technology University campus entrance")} loading="lazy" />
               <figcaption>
-                <span>Our university</span>
-                <strong>Adama Science and Technology University</strong>
+                <span>{t("Our university")}</span>
+                <strong>{t("Adama Science and Technology University")}</strong>
               </figcaption>
             </figure>
             <figure className="pulse-campus-photo pulse-campus-photo--students">
-              <img src={studentCollabImg} alt="ASTU students working together on campus" loading="lazy" />
+              <img src={studentCollabImg} alt={t("ASTU students working together on campus")} loading="lazy" />
               <figcaption>
-                <span>Campus community</span>
-                <strong>Learning, sharing, and growing together</strong>
+                <span>{t("Campus community")}</span>
+                <strong>{t("Learning, sharing, and growing together")}</strong>
               </figcaption>
             </figure>
           </div>
@@ -322,14 +324,14 @@ export default function LandingPage({
       <section className="pulse-band" id="departments">
         <div className="pulse-section">
           <SectionHeading
-            eyebrow="Find your campus updates"
-            title="Explore departments and categories"
-            description="Choose a department or topic to find relevant published notices."
+            eyebrow={t("Find your campus updates")}
+            title={t("Explore departments and categories")}
+            description={t("Choose a department or topic to find relevant published notices.")}
           />
           {departments.length > 0 || categories.length > 0 ? (
             <div className="pulse-explore-grid">
               <div>
-                <h3 className="pulse-list-title"><Building2 size={18} /> Departments</h3>
+                <h3 className="pulse-list-title"><Building2 size={18} /> {t("Departments")}</h3>
                 <div className="pulse-department-grid">
                   {departments.map((department) => (
                     <button
@@ -339,8 +341,8 @@ export default function LandingPage({
                       onClick={() => onNavigateFeed({ departmentId: String(department.id) })}
                     >
                       <span>
-                        <strong>{department.name}</strong>
-                        {department.college_name && <small>{department.college_name}</small>}
+                        <strong>{t(department.name)}</strong>
+                        {department.college_name && <small>{t(department.college_name)}</small>}
                       </span>
                       <ArrowRight size={15} aria-hidden="true" />
                     </button>
@@ -348,7 +350,7 @@ export default function LandingPage({
                 </div>
               </div>
               <div id="categories">
-                <h3 className="pulse-list-title"><FileText size={18} /> Notice categories</h3>
+                <h3 className="pulse-list-title"><FileText size={18} /> {t("Notice categories")}</h3>
                 <div className="pulse-category-list">
                   {categories.map((category) => (
                     <button
@@ -358,7 +360,7 @@ export default function LandingPage({
                       onClick={() => onNavigateFeed({ categoryId: String(category.id) })}
                     >
                       <span className="pulse-category-dot" style={{ backgroundColor: category.color || '#28715d' }} />
-                      {category.name}
+                      {t(category.name)}
                       <ArrowRight size={15} aria-hidden="true" />
                     </button>
                   ))}
@@ -366,32 +368,32 @@ export default function LandingPage({
               </div>
             </div>
           ) : (
-            <EmptySection loading={loading} error={portalError} emptyText="Departments and categories will appear here when available." />
+            <EmptySection loading={loading} error={portalError} emptyText={t("Departments and categories will appear here when available.")} />
           )}
         </div>
       </section>
 
       <section className="pulse-section" id="about">
         <SectionHeading
-          eyebrow="How it works"
-          title="Information made easier to follow"
-          description="A simple way for the ASTU community to find and share campus updates."
+          eyebrow={t("How it works")}
+          title={t("Information made easier to follow")}
+          description={t("A simple way for the ASTU community to find and share campus updates.")}
         />
         <div className="pulse-steps">
           <article className="pulse-step">
             <span>01</span>
-            <h3>Browse published updates</h3>
-            <p>Explore notices from authorized publisher and administrator accounts.</p>
+            <h3>{t("Browse published updates")}</h3>
+            <p>{t("Explore notices from authorized publisher and administrator accounts.")}</p>
           </article>
           <article className="pulse-step">
             <span>02</span>
-            <h3>Find what matters</h3>
-            <p>Search by keyword and narrow results by department or notice category.</p>
+            <h3>{t("Find what matters")}</h3>
+            <p>{t("Search by keyword and narrow results by department or notice category.")}</p>
           </article>
           <article className="pulse-step">
             <span>03</span>
-            <h3>Keep track</h3>
-            <p>Check dates in notice details and receive in-app notifications for priority updates.</p>
+            <h3>{t("Keep track")}</h3>
+            <p>{t("Check dates in notice details and receive in-app notifications for priority updates.")}</p>
           </article>
         </div>
       </section>

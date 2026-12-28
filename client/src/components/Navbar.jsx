@@ -1,6 +1,9 @@
+import { languages, useLanguage } from '../Language';
 import React, { useState } from 'react';
 import {
   Bell,
+  ChevronDown,
+  Globe,
   Building2,
   CalendarDays,
   FilePlus2,
@@ -25,9 +28,22 @@ export default function Navbar({
   onNavigateSection,
   workspaceMode = false,
 }) {
+  const { t, language, setLanguage } = useLanguage();
   const { user, logout, notifications, unreadCount, markNotificationRead, markAllRead } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  function notificationText(text) {
+    if (language === 'en' || !text) return text;
+    if (text.startsWith('Published by ') && !text.endsWith('soon.')) {
+      const [office, deadline] = text.slice(13).split(' • Deadline: ');
+      return [t('Published By:'), t(office), deadline && '•', deadline && t('Deadline:'), deadline]
+        .filter(Boolean).join(' ');
+    }
+    const separator = text.indexOf(': ');
+    if (separator < 0) return t(text);
+    return t(text.slice(0, separator)) + ': ' + t(text.slice(separator + 2));
+  }
 
   const navigate = (page) => {
     setActivePage(page);
@@ -40,10 +56,10 @@ export default function Navbar({
   };
 
   const workspaceTitle = user?.role === 'publisher'
-    ? 'Publisher Workspace'
+    ? t("Publisher Workspace")
     : user?.role === 'admin'
-      ? 'Administrator Workspace'
-      : 'Student Dashboard';
+      ? t("Administrator Workspace")
+      : t("Student Dashboard");
   const dashboardPage = user?.role === 'publisher'
     ? 'publisher'
     : user?.role === 'admin'
@@ -70,60 +86,60 @@ export default function Navbar({
             navigate(workspaceMode && user ? dashboardPage : 'home');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          aria-label="ASTU Pulse home"
+          aria-label={t("ASTU Pulse home")}
         >
           <div className="brand-seal">
             <img src={astuLogo} alt="" className="brand-logo-img" />
           </div>
           <div className="brand-text">
             <h1>ASTU Pulse</h1>
-            <span>{workspaceMode ? workspaceTitle : 'Digital Campus Notice &amp; Event Aggregator'}</span>
+            <span>{workspaceMode ? workspaceTitle : t('Digital Campus Notice & Event Aggregator')}</span>
           </div>
         </button>
 
         {workspaceMode ? (
-          <nav className="workspace-nav" aria-label="Workspace navigation">
+          <nav className="workspace-nav" aria-label={t("Workspace navigation")}>
             <button
               className={`nav-btn ${activePage === dashboardPage ? 'active' : ''}`}
-              aria-label="Dashboard"
+              aria-label={t("Dashboard")}
               onClick={() => navigate(dashboardPage)}
             >
               <LayoutDashboard size={16} />
-              <span className="workspace-browse-label">Dashboard</span>
+              <span className="workspace-browse-label">{t("Dashboard")}</span>
             </button>
             <button
               className="nav-btn"
               onClick={() => navigate('feed')}
-              aria-label="Browse notices"
+              aria-label={t("Browse notices")}
             >
               <Newspaper size={16} />
-              <span className="workspace-browse-label">Browse notices</span>
+              <span className="workspace-browse-label">{t("Browse notices")}</span>
             </button>
           </nav>
         ) : (
           <nav
             className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}
             id="primary-navigation"
-            aria-label="Primary navigation"
+            aria-label={t("Primary navigation")}
           >
             <button className="nav-btn" onClick={() => navigateToSection('notices')}>
-              <Newspaper size={16} /> Notices
+              <Newspaper size={16} /> {t("Notices")}
             </button>
             <button className="nav-btn" onClick={() => navigateToSection('events')}>
-              <CalendarDays size={16} /> Events
+              <CalendarDays size={16} /> {t("Events")}
             </button>
             <button className="nav-btn" onClick={() => navigateToSection('departments')}>
-              <Building2 size={16} /> Departments
+              <Building2 size={16} /> {t("Departments")}
             </button>
             <button className="nav-btn" onClick={() => navigateToSection('about')}>
-              <Info size={16} /> About
+              <Info size={16} /> {t("About")}
             </button>
             {user?.role === 'publisher' && (
               <button
                 className={`nav-btn ${activePage === 'publisher' ? 'active' : ''}`}
                 onClick={() => navigate('publisher')}
               >
-                <FilePlus2 size={16} /> Publisher Workspace
+                <FilePlus2 size={16} /> {t("Publisher Workspace")}
               </button>
             )}
             {user?.role === 'admin' && (
@@ -131,7 +147,7 @@ export default function Navbar({
                 className={`nav-btn ${activePage === 'admin' ? 'active' : ''}`}
                 onClick={() => navigate('admin')}
               >
-                <ShieldCheck size={16} /> Admin Workspace
+                <ShieldCheck size={16} /> {t("Admin Workspace")}
               </button>
             )}
           </nav>
@@ -143,7 +159,7 @@ export default function Navbar({
               <div className="notif-wrapper">
                 <button
                   className="nav-btn"
-                  aria-label="Notifications"
+                  aria-label={t("Notifications")}
                   onClick={() => setNotifOpen((o) => !o)}
                 >
                   <Bell size={18} />
@@ -152,17 +168,17 @@ export default function Navbar({
                 {notifOpen && (
                   <div className="notif-dropdown">
                     <div className="notif-header">
-                      <span>Notifications ({unreadCount} unread)</span>
+                      <span>{t("Notifications (")}{unreadCount} {t("unread)")}</span>
                       {unreadCount > 0 && (
                         <button className="btn btn-outline btn-sm" onClick={markAllRead}>
-                          Mark all read
+                          {t("Mark all read")}
                         </button>
                       )}
                     </div>
                     <div className="notif-list">
                       {notifications.length === 0 ? (
                         <div style={{ padding: '1rem', color: '#64748b', fontSize: '0.85rem' }}>
-                          No notifications yet.
+                          {t("No notifications yet.")}
                         </div>
                       ) : (
                         notifications.map((n) => (
@@ -171,8 +187,8 @@ export default function Navbar({
                             className={`notif-item ${!n.is_read ? 'unread' : ''}`}
                             onClick={() => handleNotifClick(n)}
                           >
-                            <div className="notif-item-title">{n.title}</div>
-                            <div className="notif-item-msg">{n.message}</div>
+                            <div className="notif-item-title">{notificationText(n.title)}</div>
+                            <div className="notif-item-msg">{notificationText(n.message)}</div>
                           </div>
                         ))
                       )}
@@ -184,16 +200,16 @@ export default function Navbar({
               <button
                 className={`nav-btn ${activePage === 'profile' ? 'active' : ''}`}
                 onClick={() => navigate('profile')}
-                aria-label="My profile"
+                aria-label={t("My profile")}
               >
                 <User size={16} />
                 <span className="profile-name">{user.full_name.split(' ')[0]}</span>
-                <span className="role-pill">{user.role}</span>
+                <span className="role-pill">{t(user.role)}</span>
               </button>
 
               <button
                 className="nav-btn"
-                aria-label="Sign out"
+                aria-label={t("Sign out")}
                 onClick={() => {
                   logout();
                   navigate('home');
@@ -203,15 +219,15 @@ export default function Navbar({
               </button>
             </>
           ) : (
-            <button className="btn btn-gold btn-sm" onClick={onOpenAuth}>
-              <LogIn size={15} /> Sign In / Register
+            <button className="btn btn-gold btn-sm" aria-label={t("Sign In / Register")} onClick={onOpenAuth}>
+              <LogIn size={15} /> <span>{t("Sign In / Register")}</span>
             </button>
           )}
 
           {!workspaceMode && (
             <button
               className="mobile-menu-btn"
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileOpen ? t("Close navigation menu") : t("Open navigation menu")}
               aria-expanded={mobileOpen}
               aria-controls="primary-navigation"
               onClick={() => setMobileOpen((o) => !o)}
@@ -219,6 +235,20 @@ export default function Navbar({
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
           )}
+          <label className="language-picker">
+            <Globe size={17} aria-hidden="true" />
+            <span>{languages[language]}</span>
+            <ChevronDown size={14} aria-hidden="true" />
+            <select
+              aria-label={t("Language")}
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+            >
+              {Object.entries(languages).map(([code, name]) => (
+                <option key={code} value={code} lang={code}>{name}</option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
     </header>

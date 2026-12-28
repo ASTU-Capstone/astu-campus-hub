@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Bell, Building2, CalendarDays, ChevronRight, FileText, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -5,6 +6,7 @@ import { apiRequest } from '../api';
 import NoticeCard from '../components/NoticeCard';
 
 export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, onSelectNotice }) {
+  const { t } = useLanguage();
   const { user, unreadCount } = useAuth();
   const [notices, setNotices] = useState([]);
   const [eventsCategoryId, setEventsCategoryId] = useState('');
@@ -23,7 +25,7 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
         setEventsCategoryId(eventCategory ? String(eventCategory.id) : '');
       })
       .catch((requestError) => {
-        if (active) setError(requestError.message || 'Unable to load your dashboard.');
+        if (active) setError(requestError.message || t("Unable to load your dashboard."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,45 +52,45 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
 
   return (
     <div className="dashboard-page student-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label="Breadcrumb">
+      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
         <span>ASTU Pulse</span>
         <ChevronRight size={15} aria-hidden="true" />
-        <span aria-current="page">Student Dashboard</span>
+        <span aria-current="page">{t("Student Dashboard")}</span>
       </nav>
 
       <section className="dashboard-welcome">
         <div>
-          <span className="dashboard-eyebrow">STUDENT PORTAL</span>
-          <h1>Welcome, {user?.full_name?.split(' ')[0] || 'Student'}.</h1>
-          <p>Your campus notices, events, and account details in one place.</p>
+          <span className="dashboard-eyebrow">{t("STUDENT PORTAL")}</span>
+          <h1>{t("Welcome,")} {user?.full_name?.split(' ')[0] || t("Student")}.</h1>
+          <p>{t("Your campus notices, events, and account details in one place.")}</p>
         </div>
         <button className="btn btn-primary" onClick={onNavigateProfile}>
-          <UserRound size={17} /> View Profile
+          <UserRound size={17} /> {t("View Profile")}
         </button>
       </section>
 
-      {error && <div className="alert-error" role="alert">{error}</div>}
+      {error && <div className="alert-error" role="alert">{t(error)}</div>}
 
-      <section className="dashboard-metrics" aria-label="Student portal overview">
+      <section className="dashboard-metrics" aria-label={t("Student portal overview")}>
         <article className="dashboard-metric">
           <span className="dashboard-metric-icon"><FileText size={18} /></span>
           <div>
             <strong>{loading || error ? '—' : notices.length}</strong>
-            <span>Published notices</span>
+            <span>{t("Published notices")}</span>
           </div>
         </article>
         <article className="dashboard-metric">
           <span className="dashboard-metric-icon"><CalendarDays size={18} /></span>
           <div>
             <strong>{loading || error ? '—' : upcomingEvents.length}</strong>
-            <span>Upcoming events</span>
+            <span>{t("Upcoming events")}</span>
           </div>
         </article>
         <article className="dashboard-metric">
           <span className="dashboard-metric-icon"><Bell size={18} /></span>
           <div>
             <strong>{unreadCount}</strong>
-            <span>Unread notifications</span>
+            <span>{t("Unread notifications")}</span>
           </div>
         </article>
       </section>
@@ -97,29 +99,29 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
         <section className="dashboard-panel">
           <div className="dashboard-panel-heading">
             <div>
-              <span className="dashboard-eyebrow">YOUR ACCOUNT</span>
-              <h2>Student profile</h2>
+              <span className="dashboard-eyebrow">{t("YOUR ACCOUNT")}</span>
+              <h2>{t("Student profile")}</h2>
             </div>
             <button type="button" className="dashboard-inline-link" onClick={onNavigateProfile}>
-              Settings <ArrowRight size={15} />
+              {t("Settings")} <ArrowRight size={15} />
             </button>
           </div>
           <dl className="student-profile-details">
             <div>
-              <dt>Full name</dt>
+              <dt>{t("Full name")}</dt>
               <dd>{user?.full_name || '—'}</dd>
             </div>
             <div>
-              <dt>University ID</dt>
+              <dt>{t("University ID")}</dt>
               <dd>{user?.university_id || '—'}</dd>
             </div>
             <div>
-              <dt>Email</dt>
+              <dt>{t("Email")}</dt>
               <dd>{user?.email || '—'}</dd>
             </div>
             <div>
-              <dt>Department</dt>
-              <dd><Building2 size={15} /> {user?.department_name || 'Not set'}</dd>
+              <dt>{t("Department")}</dt>
+              <dd><Building2 size={15} /> {t(user?.department_name) || t("Not set")}</dd>
             </div>
           </dl>
         </section>
@@ -127,14 +129,14 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
         <section className="dashboard-panel">
           <div className="dashboard-panel-heading">
             <div>
-              <span className="dashboard-eyebrow">GET STARTED</span>
-              <h2>Quick links</h2>
+              <span className="dashboard-eyebrow">{t("GET STARTED")}</span>
+              <h2>{t("Quick links")}</h2>
             </div>
           </div>
           <div className="student-quick-links">
             <button type="button" className="student-quick-link" onClick={() => onNavigateFeed()}>
               <span className="student-quick-icon"><FileText size={18} /></span>
-              <span><strong>Browse notices</strong><small>Search updates from campus</small></span>
+              <span><strong>{t("Browse notices")}</strong><small>{t("Search updates from campus")}</small></span>
               <ArrowRight size={17} />
             </button>
             <button
@@ -143,7 +145,7 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
               onClick={() => onNavigateFeed(eventsCategoryId ? { categoryId: eventsCategoryId } : {})}
             >
               <span className="student-quick-icon"><CalendarDays size={18} /></span>
-              <span><strong>Campus events</strong><small>Find upcoming activities</small></span>
+              <span><strong>{t("Campus events")}</strong><small>{t("Find upcoming activities")}</small></span>
               <ArrowRight size={17} />
             </button>
           </div>
@@ -153,20 +155,20 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
       <section className="dashboard-panel student-recent-section">
         <div className="dashboard-panel-heading">
           <div>
-            <span className="dashboard-eyebrow">FROM AROUND CAMPUS</span>
-            <h2>Latest notices</h2>
-            <p>Recently published university updates.</p>
+            <span className="dashboard-eyebrow">{t("FROM AROUND CAMPUS")}</span>
+            <h2>{t("Latest notices")}</h2>
+            <p>{t("Recently published university updates.")}</p>
           </div>
           <button type="button" className="dashboard-inline-link" onClick={() => onNavigateFeed()}>
-            All notices <ArrowRight size={15} />
+            {t("All notices")} <ArrowRight size={15} />
           </button>
         </div>
         {loading ? (
-          <p className="dashboard-empty" role="status">Loading the latest notices...</p>
+          <p className="dashboard-empty" role="status">{t("Loading the latest notices...")}</p>
         ) : error ? (
-          <p className="dashboard-empty">Notices are temporarily unavailable.</p>
+          <p className="dashboard-empty">{t("Notices are temporarily unavailable.")}</p>
         ) : latestNotices.length === 0 ? (
-          <p className="dashboard-empty">There are no published notices yet.</p>
+          <p className="dashboard-empty">{t("There are no published notices yet.")}</p>
         ) : (
           <div className="pulse-notice-grid">
             {latestNotices.map((notice) => (

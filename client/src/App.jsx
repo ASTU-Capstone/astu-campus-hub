@@ -1,3 +1,4 @@
+import { useLanguage } from './Language';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import { apiRequest } from './api';
@@ -13,6 +14,7 @@ import StudentDashboard from './pages/StudentDashboard';
 import astuLogo from './assets/ASTU-logo-stacked.png';
 
 export default function App() {
+  const { t } = useLanguage();
   const { user, loading } = useAuth();
   const [activePage, setActivePage] = useState('home');
   const [initialFeedFilters, setInitialFeedFilters] = useState({
@@ -69,7 +71,7 @@ export default function App() {
   if (loading) {
     return (
       <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', color: '#475569' }}>
-        Loading ASTU Notice Portal...
+        {t("Loading ASTU Notice Portal...")}
       </div>
     );
   }
@@ -123,38 +125,38 @@ export default function App() {
         <div className="footer-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
             <div className="footer-logo-wrap">
-              <img src={astuLogo} alt="ASTU Announcements & Events" className="footer-logo-img" />
+              <img src={astuLogo} alt={t("ASTU Announcements & Events")} className="footer-logo-img" />
             </div>
             <div>
               <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.95rem' }}>
                 ASTU Pulse
               </div>
               <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                Campus notices, department updates, and events from Adama Science and Technology University.
+                {t("Campus notices, department updates, and events from Adama Science and Technology University.")}
               </div>
             </div>
           </div>
 
           <div className="footer-links">
             <button className="footer-link" onClick={() => handleNavigateSection('notices')}>
-              Notices
+              {t("Notices")}
             </button>
             <button className="footer-link" onClick={() => handleNavigateSection('events')}>
-              Events
+              {t("Events")}
             </button>
             <button className="footer-link" onClick={() => handleNavigateSection('departments')}>
-              Departments
+              {t("Departments")}
             </button>
             <button className="footer-link" onClick={() => handleNavigateSection('about')}>
-              About
+              {t("About")}
             </button>
             {user ? (
               <button className="footer-link" onClick={handleNavigateDashboard}>
-                My Workspace
+                {t("My Workspace")}
               </button>
             ) : (
               <button className="footer-link" onClick={() => setAuthOpen(true)}>
-                Sign In / Register
+                {t("Sign In / Register")}
               </button>
             )}
           </div>

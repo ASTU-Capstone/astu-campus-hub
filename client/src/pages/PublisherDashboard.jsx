@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Edit3, Trash2, Clock3, FileText } from 'lucide-react';
 import { apiRequest } from '../api';
@@ -5,6 +6,7 @@ import NoticeCard from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
 export default function PublisherDashboard({ onSelectNotice, adminMode = false }) {
+  const { t } = useLanguage();
   const [myNotices, setMyNotices] = useState([]);
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -41,7 +43,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   }, [adminMode]);
 
   useEffect(() => {
-    loadData().catch((loadError) => setError(loadError.message || 'Unable to load announcements.'));
+    loadData().catch((loadError) => setError(loadError.message || t("Unable to load announcements.")));
   }, [loadData]);
 
   const resetForm = () => {
@@ -117,7 +119,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
   const handleWithdraw = async (id, e) => {
     e.stopPropagation();
-    if (!window.confirm('Withdraw this announcement?')) return;
+    if (!window.confirm(t("Withdraw this announcement?"))) return;
     try {
       await apiRequest(`/announcements/${id}/withdraw`, { method: 'POST' });
       setMessage('Announcement withdrawn.');
@@ -132,40 +134,40 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
   return (
     <div className="dashboard-page publisher-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label="Breadcrumb">
+      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
         <span>ASTU Pulse</span>
         <span aria-hidden="true">›</span>
-        <span aria-current="page">{adminMode ? 'Official Notices' : 'Publisher Workspace'}</span>
+        <span aria-current="page">{adminMode ? t("Official Notices") : t("Publisher Workspace")}</span>
       </nav>
       <div className="dashboard-welcome">
         <div>
-          <span className="dashboard-eyebrow">{adminMode ? 'NOTICE MANAGEMENT' : 'PUBLISHER PORTAL'}</span>
-          <h1>{adminMode ? 'Publish official notices' : 'Publisher workspace'}</h1>
+          <span className="dashboard-eyebrow">{adminMode ? t("NOTICE MANAGEMENT") : t("PUBLISHER PORTAL")}</span>
+          <h1>{adminMode ? t("Publish official notices") : t("Publisher workspace")}</h1>
           <p>{adminMode
-            ? 'Publish campus announcements directly and manage notices across departments.'
-            : 'Publish official notices directly to students and manage your announcements.'}</p>
+            ? t("Publish campus announcements directly and manage notices across departments.")
+            : t("Publish official notices directly to students and manage your announcements.")}</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate} disabled={loadingNotices}>
-          <Plus size={16} /> New Announcement
+          <Plus size={16} /> {t("New Announcement")}
         </button>
       </div>
 
-      {message && <div className="alert-success">{message}</div>}
-      {error && <div className="alert-error">{error}</div>}
+      {message && <div className="alert-success">{t(message)}</div>}
+      {error && <div className="alert-error">{t(error)}</div>}
 
       {!adminMode && (
-        <section className="dashboard-metrics" aria-label="Announcement overview">
+        <section className="dashboard-metrics" aria-label={t("Announcement overview")}>
           <article className="dashboard-metric">
             <span className="dashboard-metric-icon"><Edit3 size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : myNotices.length}</strong><span>Your announcements</span></div>
+            <div><strong>{loadingNotices ? '—' : myNotices.length}</strong><span>{t("Your announcements")}</span></div>
           </article>
           <article className="dashboard-metric">
             <span className="dashboard-metric-icon"><FileText size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : publishedCount}</strong><span>Published</span></div>
+            <div><strong>{loadingNotices ? '—' : publishedCount}</strong><span>{t("Published")}</span></div>
           </article>
           <article className="dashboard-metric">
             <span className="dashboard-metric-icon"><Clock3 size={18} /></span>
-            <div><strong>{loadingNotices ? '—' : pendingCount}</strong><span>Pending review</span></div>
+            <div><strong>{loadingNotices ? '—' : pendingCount}</strong><span>{t("Pending review")}</span></div>
           </article>
         </section>
       )}
@@ -173,11 +175,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       {showForm && (
         <div className="card" style={{ marginBottom: '1.5rem' }}>
           <h3 style={{ marginTop: 0 }}>
-            {editingId ? 'Edit Announcement' : 'Create Announcement'}
+            {editingId ? t("Edit Announcement") : t("Create Announcement")}
           </h3>
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label>Title</label>
+              <label>{t("Title")}</label>
               <input
                 className="input"
                 value={form.title}
@@ -188,41 +190,41 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
             <div className="form-row">
               <div className="form-group">
-                <label>Category</label>
+                <label>{t("Category")}</label>
                 <select
                   className="select"
                   value={form.category_id}
                   onChange={(e) => setForm({ ...form, category_id: e.target.value })}
                   required
                 >
-                  <option value="">Select Category</option>
+                  <option value="">{t("Select Category")}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {t(c.name)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="form-group">
-                <label>Department</label>
+                <label>{t("Department")}</label>
                 <DepartmentSelect
                   departments={departments}
                   value={form.department_id}
                   onChange={(e) => setForm({ ...form, department_id: e.target.value })}
                   required
-                  placeholder="Select Department"
+                  placeholder={t("Select Department")}
                 />
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label>Issuing Office / Source (optional)</label>
+                <label>{t("Issuing Office / Source (optional)")}</label>
                 <input
                   className="input"
                   value={form.source_office}
                   onChange={(e) => setForm({ ...form, source_office: e.target.value })}
-                  placeholder="Defaults to selected department name"
+                  placeholder={t("Defaults to selected department name")}
                 />
               </div>
               <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingTop: '1.6rem' }}>
@@ -233,14 +235,14 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                   onChange={(e) => setForm({ ...form, is_important: e.target.checked })}
                 />
                 <label htmlFor="importantCheck" style={{ margin: 0, cursor: 'pointer' }}>
-                  Mark as Important Priority Notice (triggers student notifications)
+                  {t("Mark as Important Priority Notice (triggers student notifications)")}
                 </label>
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label>Deadline Date (optional)</label>
+                <label>{t("Deadline Date (optional)")}</label>
                 <input
                   type="date"
                   className="input"
@@ -249,7 +251,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                 />
               </div>
               <div className="form-group">
-                <label>Event Date (optional)</label>
+                <label>{t("Event Date (optional)")}</label>
                 <input
                   type="date"
                   className="input"
@@ -260,7 +262,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
             </div>
 
             <div className="form-group">
-              <label>Description / Full Details</label>
+              <label>{t("Description / Full Details")}</label>
               <textarea
                 className="textarea"
                 rows={4}
@@ -272,10 +274,10 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>
               <button className="btn btn-primary" type="submit">
-                {editingId ? 'Save & Publish' : 'Publish Announcement'}
+                {editingId ? t("Save & Publish") : t("Publish Announcement")}
               </button>
               <button className="btn btn-outline" type="button" onClick={() => setShowForm(false)}>
-                Cancel
+                {t("Cancel")}
               </button>
             </div>
           </form>
@@ -284,11 +286,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
       <div className="notice-list">
         {loadingNotices && (
-          <div className="card dashboard-empty" role="status">Loading announcements...</div>
+          <div className="card dashboard-empty" role="status">{t("Loading announcements...")}</div>
         )}
         {!loadingNotices && !error && myNotices.length === 0 && (
           <div className="card" style={{ color: '#64748b' }}>
-            You have not published any announcements yet.
+            {t("You have not published any announcements yet.")}
           </div>
         )}
         {!loadingNotices && myNotices.length > 0 && myNotices.map((n) => (
@@ -297,10 +299,10 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
             {['published', 'pending', 'rejected'].includes(n.status) && (
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
                 <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
-                  <Edit3 size={14} /> Edit
+                  <Edit3 size={14} /> {t("Edit")}
                 </button>
                 <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
-                  <Trash2 size={14} /> Withdraw
+                  <Trash2 size={14} /> {t("Withdraw")}
                 </button>
               </div>
             )}

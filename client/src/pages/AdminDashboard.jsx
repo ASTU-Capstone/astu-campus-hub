@@ -1,3 +1,4 @@
+import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Archive, Plus } from 'lucide-react';
 import { apiRequest } from '../api';
@@ -7,6 +8,7 @@ import ReviewerDashboard from './ReviewerDashboard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
 export default function AdminDashboard({ onSelectNotice }) {
+  const { t, language } = useLanguage();
   const [tab, setTab] = useState('overview');
   const [stats, setStats] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -72,7 +74,7 @@ export default function AdminDashboard({ onSelectNotice }) {
         method: 'PATCH',
         body: JSON.stringify({ is_active: !user.is_active }),
       });
-      setMsg(`User ${user.is_active ? 'deactivated' : 'activated'}.`);
+      setMsg(user.is_active ? 'User deactivated.' : 'User activated.');
       await loadAll();
     } catch (e) {
       setErr(e.message);
@@ -141,30 +143,30 @@ export default function AdminDashboard({ onSelectNotice }) {
 
   return (
     <div className="dashboard-page admin-dashboard">
-      <nav className="dashboard-breadcrumb" aria-label="Breadcrumb">
+      <nav className="dashboard-breadcrumb" aria-label={t("Breadcrumb")}>
         <span>ASTU Pulse</span>
         <span aria-hidden="true">›</span>
-        <span aria-current="page">Administrator Workspace</span>
+        <span aria-current="page">{t("Administrator Workspace")}</span>
       </nav>
       <div className="dashboard-welcome">
         <div>
-          <span className="dashboard-eyebrow">PORTAL ADMINISTRATION</span>
-          <h1>Administrator workspace</h1>
-          <p>Manage campus notices, accounts, departments, and portal activity.</p>
+          <span className="dashboard-eyebrow">{t("PORTAL ADMINISTRATION")}</span>
+          <h1>{t("Administrator workspace")}</h1>
+          <p>{t("Manage campus notices, accounts, departments, and portal activity.")}</p>
         </div>
       </div>
 
-      {msg && <div className="alert-success">{msg}</div>}
-      {err && <div className="alert-error">{err}</div>}
+      {msg && <div className="alert-success">{t(msg)}</div>}
+      {err && <div className="alert-error">{t(err)}</div>}
 
       <div className="tabs">
         {[
-          ['overview', 'Overview & Logs'],
-          ['publish', 'Publish Notices'],
-          ['review', 'Review Queue'],
-          ['announcements', 'All Announcements'],
-          ['users', 'Users & Roles'],
-          ['taxonomy', 'Departments & Categories'],
+          ['overview', t("Overview & Logs")],
+          ['publish', t("Publish Notices")],
+          ['review', t("Review Queue")],
+          ['announcements', t("All Announcements")],
+          ['users', t("Users & Roles")],
+          ['taxonomy', t("Departments & Categories")],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -185,43 +187,43 @@ export default function AdminDashboard({ onSelectNotice }) {
           <div className="stats-grid">
             <div className="stat-card">
               <div className="stat-value">{stats.announcements.published}</div>
-              <div className="stat-label">Published Notices</div>
+              <div className="stat-label">{t("Published Notices")}</div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{stats.announcements.pending}</div>
-              <div className="stat-label">Pending Approval</div>
+              <div className="stat-label">{t("Pending Approval")}</div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{stats.announcements.rejected}</div>
-              <div className="stat-label">Rejected</div>
+              <div className="stat-label">{t("Rejected")}</div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{stats.activeUsers}</div>
-              <div className="stat-label">Active Users</div>
+              <div className="stat-label">{t("Active Users")}</div>
             </div>
             <div className="stat-card">
               <div className="stat-value">{stats.departments}</div>
-              <div className="stat-label">Departments</div>
+              <div className="stat-label">{t("Departments")}</div>
             </div>
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Recent Activity &amp; Audit Logs</h3>
+            <h3 style={{ marginTop: 0 }}>{t("Recent Activity & Audit Logs")}</h3>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Time</th>
-                    <th>Actor</th>
-                    <th>Action</th>
-                    <th>Details</th>
+                    <th>{t("Time")}</th>
+                    <th>{t("Actor")}</th>
+                    <th>{t("Action")}</th>
+                    <th>{t("Details")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.map((l) => (
                     <tr key={l.id}>
-                      <td>{new Date(l.created_at).toLocaleString()}</td>
-                      <td>{l.actor_name ? `${l.actor_name} (${l.actor_role})` : 'System'}</td>
+                      <td>{new Date(l.created_at).toLocaleString(language)}</td>
+                      <td>{l.actor_name ? `${l.actor_name} (${t(l.actor_role)})` : t("System")}</td>
                       <td><code>{l.action}</code></td>
                       <td>{l.details}</td>
                     </tr>
@@ -239,11 +241,11 @@ export default function AdminDashboard({ onSelectNotice }) {
             <table>
               <thead>
                 <tr>
-                  <th>Title</th>
-                  <th>Source</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                  <th>Actions</th>
+                  <th>{t("Title")}</th>
+                  <th>{t("Source")}</th>
+                  <th>{t("Status")}</th>
+                  <th>{t("Date")}</th>
+                  <th>{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,16 +257,16 @@ export default function AdminDashboard({ onSelectNotice }) {
                         style={{ border: 'none', padding: 0, textAlign: 'left', color: '#1e3a8a' }}
                         onClick={() => onSelectNotice(a)}
                       >
-                        {a.title}
+                        {t(a.title)}
                       </button>
                     </td>
-                    <td>{a.source_office}</td>
-                    <td><span className={`badge badge-${a.status}`}>{a.status}</span></td>
-                    <td>{formatDate(a.publication_date || a.created_at)}</td>
+                    <td>{t(a.source_office)}</td>
+                    <td><span className={`badge badge-${a.status}`}>{t(a.status)}</span></td>
+                    <td>{formatDate(language, a.publication_date || a.created_at)}</td>
                     <td>
                       {a.status !== 'archived' && (
                         <button className="btn btn-outline btn-sm" onClick={() => handleArchive(a.id)}>
-                          <Archive size={14} /> Archive
+                          <Archive size={14} /> {t("Archive")}
                         </button>
                       )}
                     </td>
@@ -279,18 +281,18 @@ export default function AdminDashboard({ onSelectNotice }) {
       {tab === 'users' && (
         <div style={{ display: 'grid', gap: '1.25rem' }}>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Create User Account</h3>
+            <h3 style={{ marginTop: 0 }}>{t("Create User Account")}</h3>
             <form onSubmit={handleCreateUser} className="form-row">
               <input
                 className="input"
-                placeholder="University ID (e.g. STF/2001/16)"
+                placeholder={t("University ID (e.g. STF/2001/16)")}
                 value={newUser.university_id}
                 onChange={(e) => setNewUser({ ...newUser, university_id: e.target.value })}
                 required
               />
               <input
                 className="input"
-                placeholder="Full Name"
+                placeholder={t("Full Name")}
                 value={newUser.full_name}
                 onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
                 required
@@ -298,7 +300,7 @@ export default function AdminDashboard({ onSelectNotice }) {
               <input
                 type="email"
                 className="input"
-                placeholder="Email"
+                placeholder={t("Email")}
                 value={newUser.email}
                 onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                 required
@@ -306,7 +308,7 @@ export default function AdminDashboard({ onSelectNotice }) {
               <input
                 type="password"
                 className="input"
-                placeholder="Initial Password"
+                placeholder={t("Initial Password")}
                 value={newUser.password}
                 onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
                 required
@@ -316,18 +318,18 @@ export default function AdminDashboard({ onSelectNotice }) {
                 value={newUser.role}
                 onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
               >
-                <option value="student">Student</option>
-                <option value="publisher">Publisher</option>
-                <option value="admin">Admin</option>
+                <option value="student">{t("Student")}</option>
+                <option value="publisher">{t("Publisher")}</option>
+                <option value="admin">{t("Admin")}</option>
               </select>
               <DepartmentSelect
                 departments={departments}
                 value={newUser.department_id}
                 onChange={(e) => setNewUser({ ...newUser, department_id: e.target.value })}
-                placeholder="No Department"
+                placeholder={t("No Department")}
               />
               <button className="btn btn-primary" type="submit">
-                <Plus size={15} /> Create User
+                <Plus size={15} /> {t("Create User")}
               </button>
             </form>
           </div>
@@ -336,12 +338,12 @@ export default function AdminDashboard({ onSelectNotice }) {
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <th>{t("ID")}</th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Email")}</th>
+                  <th>{t("Role")}</th>
+                  <th>{t("Status")}</th>
+                  <th>{t("Action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -356,15 +358,15 @@ export default function AdminDashboard({ onSelectNotice }) {
                         value={u.role}
                         onChange={(e) => handleRoleChange(u.id, e.target.value)}
                       >
-                        <option value="student">student</option>
-                        <option value="publisher">publisher</option>
-                        <option value="admin">admin</option>
+                        <option value="student">{t("student")}</option>
+                        <option value="publisher">{t("publisher")}</option>
+                        <option value="admin">{t("admin")}</option>
                       </select>
                     </td>
-                    <td>{u.is_active ? 'Active' : 'Inactive'}</td>
+                    <td>{u.is_active ? t("Active") : t("Inactive")}</td>
                     <td>
                       <button className="btn btn-outline btn-sm" onClick={() => handleToggleActive(u)}>
-                        {u.is_active ? 'Deactivate' : 'Activate'}
+                        {u.is_active ? t("Deactivate") : t("Activate")}
                       </button>
                     </td>
                   </tr>
@@ -378,18 +380,18 @@ export default function AdminDashboard({ onSelectNotice }) {
       {tab === 'taxonomy' && (
         <div className="form-row">
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Departments</h3>
+            <h3 style={{ marginTop: 0 }}>{t("Departments")}</h3>
             <form onSubmit={handleCreateDept} style={{ display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
               <input
                 className="input"
-                placeholder="Department Name"
+                placeholder={t("Department Name")}
                 value={newDept.name}
                 onChange={(e) => setNewDept({ ...newDept, name: e.target.value })}
                 required
               />
               <input
                 className="input"
-                placeholder="Code (e.g. ECE)"
+                placeholder={t("Code (e.g. ECE)")}
                 value={newDept.code}
                 onChange={(e) => setNewDept({ ...newDept, code: e.target.value })}
                 required
@@ -399,38 +401,38 @@ export default function AdminDashboard({ onSelectNotice }) {
                 value={newDept.college_id}
                 onChange={(e) => setNewDept({ ...newDept, college_id: e.target.value })}
               >
-                <option value="">University office / no college</option>
+                <option value="">{t("University office / no college")}</option>
                 {[...new Map(departments.filter((d) => d.college_id).map((d) => [d.college_id, { id: d.college_id, name: d.college_name }])).values()].map((college) => (
-                  <option key={college.id} value={college.id}>{college.name}</option>
+                  <option key={college.id} value={college.id}>{t(college.name)}</option>
                 ))}
               </select>
               <button className="btn btn-primary btn-sm" type="submit">
-                <Plus size={14} /> Add Department
+                <Plus size={14} /> {t("Add Department")}
               </button>
             </form>
             <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
               {departments.map((d) => (
                 <li key={d.id} style={{ marginBottom: '0.35rem' }}>
-                  {d.college_name && <span>{d.college_name} / </span>}
-                  <strong>{d.code}</strong> — {d.name}
-                  {d.parent_department_name && <span> (program under {d.parent_department_name})</span>}
+                  {d.college_name && <span>{t(d.college_name)} / </span>}
+                  <strong>{d.code}</strong> — {t(d.name)}
+                  {d.parent_department_name && <span> {t("(program under")} {t(d.parent_department_name)})</span>}
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Categories</h3>
+            <h3 style={{ marginTop: 0 }}>{t("Categories")}</h3>
             <form onSubmit={handleCreateCat} style={{ display: 'grid', gap: '0.5rem', marginBottom: '1rem' }}>
               <input
                 className="input"
-                placeholder="Category Name"
+                placeholder={t("Category Name")}
                 value={newCat.name}
                 onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
                 required
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <label style={{ fontSize: '0.85rem' }}>Badge Color:</label>
+                <label style={{ fontSize: '0.85rem' }}>{t("Badge Color:")}</label>
                 <input
                   type="color"
                   value={newCat.color}
@@ -438,7 +440,7 @@ export default function AdminDashboard({ onSelectNotice }) {
                 />
               </div>
               <button className="btn btn-primary btn-sm" type="submit">
-                <Plus size={14} /> Add Category
+                <Plus size={14} /> {t("Add Category")}
               </button>
             </form>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -448,7 +450,7 @@ export default function AdminDashboard({ onSelectNotice }) {
                   className="badge"
                   style={{ background: `${c.color}18`, color: c.color }}
                 >
-                  {c.name}
+                  {t(c.name)}
                 </span>
               ))}
             </div>
