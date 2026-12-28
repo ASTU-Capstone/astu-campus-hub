@@ -174,6 +174,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
     : form.audience_type === 'college'
       ? colleges.find((college) => String(college.id) === String(form.audience_college_id))?.name || 'Select College'
       : departments.find((department) => String(department.id) === String(form.audience_department_id))?.name || 'Select Department';
+  const audienceHint = form.audience_type === 'campus'
+    ? 'Campus-wide: Publish the notice to the entire university.'
+    : form.audience_type === 'college'
+      ? 'College: Select a specific college.'
+      : 'Department: Select a specific department.';
 
   return (
     <div className="dashboard-page publisher-dashboard">
@@ -264,6 +269,9 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                   <option value="college">{t("College")}</option>
                   <option value="campus">{t("Campus-wide")}</option>
                 </select>
+                <small style={{ display: 'block', marginTop: '0.35rem', color: '#64748b' }}>
+                  {t(audienceHint)}
+                </small>
               </div>
               {form.audience_type === 'department' && (
                 <div className="form-group">
