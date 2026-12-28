@@ -1,6 +1,14 @@
 import { useLanguage } from '../Language';
 import React from 'react';
-import { Calendar, Clock, Building2, FileText, AlertTriangle } from 'lucide-react';
+import { Calendar, Clock, Building2, FileText, AlertTriangle, UsersRound } from 'lucide-react';
+
+export function getAudienceLabel(notice, t) {
+  if (notice.audience_type === 'campus') return t('Campus-wide');
+  if (notice.audience_type === 'college') {
+    return `${t('College')}: ${t(notice.audience_college_name || notice.college_name || '')}`;
+  }
+  return `${t('Department')}: ${t(notice.audience_department_name || notice.department_name || '')}`;
+}
 
 export function formatDate(language, iso) {
   if (!iso) return '—';
@@ -68,6 +76,9 @@ export default function NoticeCard({ notice, onClick, showStatus = false }) {
       <div className="notice-meta">
         <span>
           <Building2 size={14} /> {t(notice.source_office)} ({notice.department_code}{notice.college_code ? ` · ${notice.college_code}` : ''})
+        </span>
+        <span>
+          <UsersRound size={14} /> {t('Audience:')} {getAudienceLabel(notice, t)}
         </span>
         {notice.deadline_date && (
           <span style={{ color: '#b45309', fontWeight: 600 }}>

@@ -21,6 +21,10 @@ export async function sendReminders(studentId = null) {
     LEFT JOIN student_preferences p ON p.student_id = s.student_id
     WHERE s.registered_at IS NOT NULL AND s.attended_at IS NULL
       AND u.role = 'student' AND u.is_active = 1 AND a.status = 'published'
+      AND (a.audience_type = 'campus'
+        OR (a.audience_type = 'department' AND a.audience_department_id = u.department_id)
+        OR (a.audience_type = 'college' AND a.audience_college_id =
+          (SELECT college_id FROM departments WHERE id = u.department_id)))
       AND COALESCE(p.reminders, 1) = 1 AND ${day} IN (?, ?)
       ${studentId ? 'AND s.student_id = ?' : ''}
     ON CONFLICT DO NOTHING`,

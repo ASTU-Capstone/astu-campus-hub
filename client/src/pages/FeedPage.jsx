@@ -1,11 +1,12 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowRight, ArrowUpRight, ArrowDownWideNarrow, Building2, CalendarDays,
-  CalendarClock, Clock3, FileText, Layers, Pin, RotateCcw, Search, SearchX,
+  CalendarClock, Clock3, FileText, Layers, Pin, RotateCcw, Search, SearchX, UsersRound,
 } from 'lucide-react';
 import { useLanguage } from '../Language';
 import { apiRequest } from '../api';
 import DepartmentSelect from '../components/DepartmentSelect';
+import { getAudienceLabel } from '../components/NoticeCard';
 import './FeedPage.css';
 
 const campusDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Addis_Ababa' });
@@ -57,6 +58,7 @@ function CampusSchedule({ schedule, today, loading, error, onSelect, onCalendar 
         <button className="schedule-entry" key={notice.id + day} onClick={() => onSelect(notice)}>
           <span><CalendarClock size={15} /> {t(label)} {day === today ? t('Today') : day === days[1] ? t('Tomorrow') : displayDate(day, language)}</span>
           <strong>{t(notice.title)}</strong>
+          <span>{t('Audience:')} {getAudienceLabel(notice, t)}</span>
         </button>
       ))}
       <button className="feed-calendar-link" onClick={onCalendar}>
@@ -81,6 +83,7 @@ function FeedNotice({ notice, onSelect }) {
       <span className="feed-excerpt">{t(notice.description)}</span>
       <span className="feed-details">
         <span><Building2 size={15} /> {t(notice.source_office || notice.department_name)} {notice.department_code && '(' + notice.department_code + ')'}</span>
+        <span><UsersRound size={15} /> {t('Audience:')} {getAudienceLabel(notice, t)}</span>
         {notice.deadline_date && <span><Clock3 size={15} /> {t('Deadline:')} {displayDate(notice.deadline_date, language)}</span>}
         {notice.event_date && <span><CalendarDays size={15} /> {t('Event:')} {displayDate(notice.event_date, language)}</span>}
       </span>

@@ -3,7 +3,7 @@ import { Award, Bookmark, ChevronRight, RefreshCw, Star } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../Language';
 import { apiRequest } from '../api';
-import { formatDate } from './NoticeCard';
+import { formatDate, getAudienceLabel } from './NoticeCard';
 import './Engagement.css';
 
 function useActivity(path) {
@@ -156,7 +156,7 @@ export function StudentActivity({ onSelect }) {
       {!rows.length && <p>{t('Nothing here yet.')}</p>}
       {rows.map(({ notice, engagement }) => <article key={notice.id}>
         <button className="engage-link" onClick={() => onSelect(notice)}>
-          <span>{t(notice.title)}<small>{t(notice.source_office)} {notice.event_date && ' · ' + formatDate(language, notice.event_date)}</small></span>
+          <span>{t(notice.title)}<small>{t(notice.source_office)} · {t('Audience:')} {getAudienceLabel(notice, t)} {notice.event_date && ' · ' + formatDate(language, notice.event_date)}</small></span>
           <ChevronRight size={18} />
         </button>
         {tab === 'Your feedback' && <Thread row={engagement} />}

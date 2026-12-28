@@ -18,7 +18,8 @@ const login = async name => (await call(null, '/auth/login', 'POST',
   { identifier: name + '@astu.edu.et', password: 'Password123!' })).token;
 async function publish(fields = {}) {
   return (await call(owner, '/announcements', 'POST', {
-    title: 'Campus forum', description: 'Meet the faculty', department_id: 2, category_id: 1, ...fields,
+    title: 'Campus forum', description: 'Meet the faculty', department_id: 2, category_id: 1,
+    audience_type: 'department', audience_department_id: 2, ...fields,
   }, 201)).announcement.id;
 }
 const day = offset => campusDay(Date.now() + offset * 86400000) + 'T00:00:00Z';
@@ -60,7 +61,7 @@ test('only students can save and submit private feedback, only the author can re
   const row = (await call(owner, publisher)).rows[0];
   assert.equal(row.comment_text, 'Helpful');
   assert.equal((await call(other, publisher)).rows.length, 0);
-  assert.deepEqual((await call(peer, path)).engagement, {});
+  await call(peer, path, 'GET', undefined, 404);
   const target = publisher + '/' + id + '/' + row.student_id;
   const reply = { action: 'reply', reply: 'Thank you', submitted_at: row.submitted_at };
   await call(other, target, 'POST', reply, 409);

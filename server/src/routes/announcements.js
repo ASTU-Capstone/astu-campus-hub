@@ -3,6 +3,7 @@ import { getDb } from '../db/database.js';
 import { authenticate, authorizeRoles, optionalAuth } from '../middleware/auth.js';
 import { logActivity } from '../services/audit.js';
 import { notifyOnPublish, notifyAuthorReview } from '../services/notifications.js';
+import { audienceFilter } from '../utils/audience.js';
 
 const router = express.Router();
 
@@ -10,11 +11,17 @@ export const BASE_SELECT = `
   SELECT a.*,
          c.name AS category_name, c.slug AS category_slug, c.color AS category_color,
          d.name AS department_name, d.code AS department_code,
+         source_college.name AS college_name, source_college.code AS college_code,
+         target_department.name AS audience_department_name,
+         target_college.name AS audience_college_name,
          author.full_name AS author_name, author.university_id AS author_university_id,
          reviewer.full_name AS reviewer_name
   FROM announcements a
   JOIN categories c ON a.category_id = c.id
   JOIN departments d ON a.department_id = d.id
+  LEFT JOIN colleges source_college ON d.college_id = source_college.id
+  LEFT JOIN departments target_department ON a.audience_department_id = target_department.id
+  LEFT JOIN colleges target_college ON a.audience_college_id = target_college.id
   JOIN users author ON a.author_id = author.id
   LEFT JOIN users reviewer ON a.reviewer_id = reviewer.id
 `;
@@ -54,6 +61,12 @@ router.get('/', optionalAuth, async (req, res, next) => {
     } else {
       // Default public/student view: ONLY verified published official notices
       conditions.push("a.status = 'published'");
+    }
+
+    const visibility = audienceFilter(user);
+    if (visibility.sql) {
+      conditions.push(visibility.sql);
+      params.push(...visibility.params);
     }
 
     if (q && String(q).trim()) {
@@ -108,7 +121,11 @@ router.get('/', optionalAuth, async (req, res, next) => {
 router.get('/:id', optionalAuth, async (req, res, next) => {
   try {
     const db = getDb();
-    const notice = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [Number(req.params.id)]);
+    const visibility = audienceFilter(req.user);
+    const notice = await db.get(
+      `${BASE_SELECT} WHERE a.id = ? ${visibility.sql ? `AND ${visibility.sql}` : ''}`,
+      [Number(req.params.id), ...visibility.params]
+    );
     if (!notice) {
       return res.status(404).json({ error: 'Announcement not found.' });
     }
@@ -134,6 +151,50 @@ function invalidDates({ event_date, deadline_date } = {}) {
     (typeof value !== 'string' || !Number.isFinite(Date.parse(value))));
 }
 
+function positiveId(value) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+async function resolveAudience(db, type, departmentValue, collegeValue) {
+  if (!['department', 'college', 'campus'].includes(type)) {
+    return { error: 'Audience must be department, college, or campus.' };
+  }
+  if (type === 'department') {
+    const id = positiveId(departmentValue);
+    const department = id && await db.get('SELECT id, name FROM departments WHERE id = ?', [id]);
+    return department ? { department, college: null } : { error: 'Select a valid target department.' };
+  }
+  if (type === 'college') {
+    const id = positiveId(collegeValue);
+    const college = id && await db.get('SELECT id, name FROM colleges WHERE id = ?', [id]);
+    return college ? { department: null, college } : { error: 'Select a valid target college.' };
+  }
+  return { department: null, college: null };
+}
+
+async function resolveSourceDepartment(db, departmentValue, audience, publisherDepartmentId) {
+  const requestedId = positiveId(departmentValue);
+  if (requestedId) {
+    const requested = await db.get('SELECT id FROM departments WHERE id = ?', [requestedId]);
+    if (requested) return requested;
+  }
+  if (audience.department) return audience.department;
+  if (audience.college) {
+    const collegeDepartment = await db.get(
+      'SELECT id FROM departments WHERE college_id = ? ORDER BY id LIMIT 1',
+      [audience.college.id]
+    );
+    if (collegeDepartment) return collegeDepartment;
+  }
+  const publisherDepartment = positiveId(publisherDepartmentId);
+  if (publisherDepartment) {
+    const ownDepartment = await db.get('SELECT id FROM departments WHERE id = ?', [publisherDepartment]);
+    if (ownDepartment) return ownDepartment;
+  }
+  return db.get('SELECT id FROM departments ORDER BY id LIMIT 1');
+}
+
 router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req, res, next) => {
   try {
     if (invalidDates(req.body)) return res.status(400).json({ error: 'Invalid event date or deadline.' });
@@ -142,40 +203,54 @@ router.post('/', authenticate, authorizeRoles('publisher', 'admin'), async (req,
       description,
       category_id,
       department_id,
+      audience_type,
+      audience_department_id,
+      audience_college_id,
       source_office,
       is_important,
       deadline_date,
       event_date,
     } = req.body || {};
 
-    if (!title || !description || !category_id || !department_id) {
+    if (!title || !description || !category_id || !audience_type) {
       return res.status(400).json({
-        error: 'Title, description, category, and department are required.',
+        error: 'Title, description, category, and audience are required.',
       });
     }
 
     const db = getDb();
-    const dept = await db.get('SELECT id, name FROM departments WHERE id = ?', [Number(department_id)]);
-    if (!dept) return res.status(400).json({ error: 'Invalid department.' });
+    const audience = await resolveAudience(db, audience_type, audience_department_id, audience_college_id);
+    if (audience.error) return res.status(400).json({ error: audience.error });
 
     const cat = await db.get('SELECT id FROM categories WHERE id = ?', [Number(category_id)]);
     if (!cat) return res.status(400).json({ error: 'Invalid category.' });
 
-    const office = (source_office && String(source_office).trim()) || dept.name;
+    const dept = await resolveSourceDepartment(db, department_id, audience, req.user.department_id);
+    if (!dept) return res.status(400).json({ error: 'A valid source department is required.' });
+    const defaultOffice = audience_type === 'department'
+      ? audience.department.name
+      : audience_type === 'college'
+        ? audience.college.name
+        : 'Adama Science and Technology University';
+    const office = (source_office && String(source_office).trim()) || defaultOffice;
     const nowIso = new Date().toISOString();
     // Publishers and admins publish announcements directly without requiring admin approval
     const result = await db.insert(
       `INSERT INTO announcements (
         title, description, category_id, department_id, author_id, source_office,
+        audience_type, audience_department_id, audience_college_id,
         status, is_important, publication_date, deadline_date, event_date
-      ) VALUES (?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?)`,
       [
         String(title).trim(),
         String(description).trim(),
         Number(category_id),
-        Number(department_id),
+        dept.id,
         req.user.id,
         office,
+        audience_type,
+        audience.department?.id ?? null,
+        audience.college?.id ?? null,
         is_important ? 1 : 0,
         nowIso,
         deadline_date || null,
@@ -220,6 +295,9 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
       description,
       category_id,
       department_id,
+      audience_type,
+      audience_department_id,
+      audience_college_id,
       source_office,
       is_important,
       deadline_date,
@@ -229,6 +307,19 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
     const nowIso = new Date().toISOString();
     const nextStatus = ['pending', 'rejected'].includes(existing.status) ? 'published' : existing.status;
     const nextPubDate = existing.publication_date || (nextStatus === 'published' ? nowIso : null);
+    const nextAudienceType = audience_type ?? existing.audience_type;
+    const nextAudienceDepartmentId = audience_department_id !== undefined
+      ? audience_department_id
+      : nextAudienceType === existing.audience_type ? existing.audience_department_id : null;
+    const nextAudienceCollegeId = audience_college_id !== undefined
+      ? audience_college_id
+      : nextAudienceType === existing.audience_type ? existing.audience_college_id : null;
+    const audience = await resolveAudience(db, nextAudienceType, nextAudienceDepartmentId, nextAudienceCollegeId);
+    if (audience.error) return res.status(400).json({ error: audience.error });
+    const nextDepartmentId = department_id !== undefined ? positiveId(department_id) : existing.department_id;
+    if (!nextDepartmentId || !await db.get('SELECT id FROM departments WHERE id = ?', [nextDepartmentId])) {
+      return res.status(400).json({ error: 'Invalid source department.' });
+    }
 
     await db.run(
       `UPDATE announcements
@@ -236,6 +327,9 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
            description = ?,
            category_id = ?,
            department_id = ?,
+           audience_type = ?,
+           audience_department_id = ?,
+           audience_college_id = ?,
            source_office = ?,
            is_important = ?,
            deadline_date = ?,
@@ -248,7 +342,10 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
         title !== undefined ? String(title).trim() : existing.title,
         description !== undefined ? String(description).trim() : existing.description,
         category_id !== undefined ? Number(category_id) : existing.category_id,
-        department_id !== undefined ? Number(department_id) : existing.department_id,
+        nextDepartmentId,
+        nextAudienceType,
+        audience.department?.id ?? null,
+        audience.college?.id ?? null,
         source_office !== undefined ? String(source_office).trim() : existing.source_office,
         is_important !== undefined ? (is_important ? 1 : 0) : existing.is_important,
         deadline_date !== undefined ? (deadline_date || null) : existing.deadline_date,

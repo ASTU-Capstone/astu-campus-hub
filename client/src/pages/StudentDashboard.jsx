@@ -6,6 +6,7 @@ import { ArrowRight, Bell, Building2, CalendarDays, ChevronRight, FileText, User
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
 import Bulletin from '../components/Bulletin';
+import { getAudienceLabel } from '../components/NoticeCard';
 
 export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, onSelectNotice }) {
   const { t, language } = useLanguage();
@@ -122,6 +123,7 @@ export default function StudentDashboard({ onNavigateFeed, onNavigateProfile, on
               <span>
                 <small>{field === 'event_date' ? t("Event:") : t("Deadline:")} {t(notice.category_name)}</small>
                 {t(notice.title)}
+                <small>{t("Audience:")} {getAudienceLabel(notice, t)}</small>
               </span>
               <ChevronRight size={16} />
             </button>

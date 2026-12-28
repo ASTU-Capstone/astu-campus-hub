@@ -175,6 +175,9 @@ export async function initDb(options = {}) {
       department_id INTEGER NOT NULL REFERENCES departments(id),
       author_id INTEGER NOT NULL REFERENCES users(id),
       source_office TEXT NOT NULL,
+      audience_type TEXT NOT NULL DEFAULT 'department',
+      audience_department_id INTEGER NULL REFERENCES departments(id) ON DELETE SET NULL,
+      audience_college_id INTEGER NULL REFERENCES colleges(id) ON DELETE SET NULL,
       status TEXT NOT NULL CHECK(status IN ('pending', 'published', 'rejected', 'withdrawn', 'archived')) DEFAULT 'pending',
       is_important INTEGER NOT NULL DEFAULT 0,
       publication_date TEXT NULL,
@@ -229,6 +232,21 @@ export async function initDb(options = {}) {
   if (!departmentColumns.some((column) => column.name === 'parent_department_id')) {
     sqlite.exec('ALTER TABLE departments ADD COLUMN parent_department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL;');
   }
+  const announcementColumns = sqlite.prepare('PRAGMA table_info(announcements)').all();
+  if (!announcementColumns.some((column) => column.name === 'audience_type')) {
+    sqlite.exec("ALTER TABLE announcements ADD COLUMN audience_type TEXT NOT NULL DEFAULT 'department';");
+  }
+  if (!announcementColumns.some((column) => column.name === 'audience_department_id')) {
+    sqlite.exec('ALTER TABLE announcements ADD COLUMN audience_department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL;');
+  }
+  if (!announcementColumns.some((column) => column.name === 'audience_college_id')) {
+    sqlite.exec('ALTER TABLE announcements ADD COLUMN audience_college_id INTEGER REFERENCES colleges(id) ON DELETE SET NULL;');
+  }
+  sqlite.exec(`
+    UPDATE announcements
+    SET audience_department_id = department_id
+    WHERE audience_type = 'department' AND audience_department_id IS NULL;
+  `);
 
   const adapter = {
     dialect: 'sqlite',
@@ -353,10 +371,11 @@ async function seedIfEmpty(db) {
     await db.insert(
       `INSERT INTO announcements (
         title, description, category_id, department_id, author_id, source_office,
+        audience_type, audience_department_id,
         status, is_important, publication_date, deadline_date, event_date,
         reviewer_id, review_note, reviewed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      n
+      ) VALUES (?, ?, ?, ?, ?, ?, 'department', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...n.slice(0, 6), n[3], ...n.slice(6)]
     );
   }
 

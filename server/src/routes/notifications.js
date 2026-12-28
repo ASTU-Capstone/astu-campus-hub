@@ -2,6 +2,7 @@ import { sendReminders } from '../services/reminders.js';
 import express from 'express';
 import { getDb } from '../db/database.js';
 import { authenticate } from '../middleware/auth.js';
+import { audienceFilter } from '../utils/audience.js';
 
 const router = express.Router();
 
@@ -11,14 +12,15 @@ router.get('/', async (req, res, next) => {
   try {
     const db = getDb();
     if (req.user.role === 'student') await sendReminders(req.user.id);
+    const visibility = audienceFilter(req.user, 'a');
     const notifications = await db.query(
       `SELECT n.*, a.status AS announcement_status, a.deadline_date, a.event_date
        FROM notifications n
        JOIN announcements a ON n.announcement_id = a.id
-       WHERE n.user_id = ?
+       WHERE n.user_id = ? ${visibility.sql ? `AND ${visibility.sql}` : ''}
        ORDER BY n.created_at DESC
        LIMIT 50`,
-      [req.user.id]
+      [req.user.id, ...visibility.params]
     );
 
     const unreadCount = notifications.filter((n) => !n.is_read).length;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowUpRight, GraduationCap, Award, ClipboardList, Clock3, Pin, CalendarDays, FileText } from 'lucide-react';
 import { useLanguage } from '../Language';
-import { formatDate } from './NoticeCard';
+import { formatDate, getAudienceLabel } from './NoticeCard';
 
 export default function Bulletin({ notice, onSelect }) {
   const { t, language } = useLanguage();
@@ -22,6 +22,7 @@ export default function Bulletin({ notice, onSelect }) {
       </span>
       <strong>{t(notice.title)}</strong>
       <span className="bulletin-office">{t(notice.source_office || notice.department_name)}</span>
+      <span className="bulletin-office">{t('Audience:')} {getAudienceLabel(notice, t)}</span>
       <span className="bulletin-date">
         <Clock3 size={15} />
         {notice.deadline_date ? t("Deadline:") : notice.event_date ? t("Event:") : t("Published")}

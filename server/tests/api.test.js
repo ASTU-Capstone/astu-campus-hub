@@ -181,6 +181,8 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
         description: 'Campus network upgrade will occur this Saturday from 08:00 to 12:00.',
         category_id: 5,
         department_id: 2,
+        audience_type: 'department',
+        audience_department_id: 2,
         is_important: true,
       }),
     });
@@ -213,6 +215,128 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
     assert.equal(editRes.status, 200);
     assert.equal(editRes.data.announcement.title, 'Campus Wi-Fi Maintenance Window (Updated)');
     assert.equal(editRes.data.announcement.status, 'published');
+  });
+
+  it('limits department and college notices and notifications to their target students', async () => {
+    const publisherToken = await loginAs('publisher@astu.edu.et');
+    const adminToken = await loginAs('admin@astu.edu.et');
+    const studentToken = await loginAs('student@astu.edu.et');
+    const departments = (await api('/api/departments')).data.departments;
+    const appliedBiology = departments.find((department) => department.code === 'ABIO');
+    const coansCollegeId = appliedBiology.college_id;
+
+    const missingAudience = await api('/api/announcements', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${publisherToken}` },
+      body: JSON.stringify({
+        title: 'Audience required',
+        description: 'This request must be rejected.',
+        category_id: 5,
+        department_id: 2,
+      }),
+    });
+    assert.equal(missingAudience.status, 400);
+
+    const otherStudent = await api('/api/users', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        university_id: 'UGR/AUDIENCE/01',
+        full_name: 'College Audience Student',
+        email: 'college-audience@astu.edu.et',
+        password: 'Password123!',
+        role: 'student',
+        department_id: appliedBiology.id,
+      }),
+    });
+    assert.equal(otherStudent.status, 201);
+    const otherStudentToken = await loginAs('college-audience@astu.edu.et');
+
+    const publish = async (title, audience) => {
+      const response = await api('/api/announcements', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${publisherToken}` },
+        body: JSON.stringify({
+          title,
+          description: `${title} details`,
+          category_id: 5,
+          department_id: 2,
+          is_important: true,
+          ...audience,
+        }),
+      });
+      assert.equal(response.status, 201);
+      return response.data.announcement;
+    };
+
+    const departmentNotice = await publish('CSE target notice', {
+      audience_type: 'department',
+      audience_department_id: 2,
+    });
+    const collegeNotice = await publish('CoANS target notice', {
+      audience_type: 'college',
+      audience_college_id: coansCollegeId,
+    });
+    const campusNotice = await publish('Campus target notice', { audience_type: 'campus' });
+    const departmentNoticeId = departmentNotice.id;
+    const collegeNoticeId = collegeNotice.id;
+    const campusNoticeId = campusNotice.id;
+    assert.equal(departmentNotice.audience_department_name, 'Computer Science and Engineering (CSE)');
+    assert.equal(collegeNotice.audience_college_name, appliedBiology.college_name);
+
+    const studentFeed = (await api('/api/announcements', {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    })).data.announcements;
+    const otherStudentFeed = (await api('/api/announcements', {
+      headers: { Authorization: `Bearer ${otherStudentToken}` },
+    })).data.announcements;
+    const ids = (notices) => new Set(notices.map((notice) => notice.id));
+
+    assert.ok(ids(studentFeed).has(departmentNoticeId));
+    assert.ok(ids(studentFeed).has(campusNoticeId));
+    assert.ok(!ids(studentFeed).has(collegeNoticeId));
+    assert.ok(ids(otherStudentFeed).has(collegeNoticeId));
+    assert.ok(ids(otherStudentFeed).has(campusNoticeId));
+    assert.ok(!ids(otherStudentFeed).has(departmentNoticeId));
+
+    const studentChat = await api('/api/chat', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${studentToken}` },
+      body: JSON.stringify({ question: 'Latest notices', language: 'en', fromPrompt: true }),
+    });
+    const otherStudentChat = await api('/api/chat', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${otherStudentToken}` },
+      body: JSON.stringify({ question: 'Latest notices', language: 'en', fromPrompt: true }),
+    });
+    assert.equal(studentChat.status, 201);
+    assert.equal(otherStudentChat.status, 201);
+    assert.ok(!new Set(studentChat.data.reply.notices.map((notice) => notice.id)).has(collegeNoticeId));
+    assert.ok(!new Set(otherStudentChat.data.reply.notices.map((notice) => notice.id)).has(departmentNoticeId));
+
+    const hiddenNotice = await api(`/api/announcements/${departmentNoticeId}`, {
+      headers: { Authorization: `Bearer ${otherStudentToken}` },
+    });
+    assert.equal(hiddenNotice.status, 404);
+    assert.equal((await api(`/api/engagement/${departmentNoticeId}`, {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    })).status, 200);
+    assert.equal((await api(`/api/engagement/${departmentNoticeId}`, {
+      headers: { Authorization: `Bearer ${otherStudentToken}` },
+    })).status, 404);
+
+    const studentNotifications = (await api('/api/notifications', {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    })).data.notifications;
+    const otherStudentNotifications = (await api('/api/notifications', {
+      headers: { Authorization: `Bearer ${otherStudentToken}` },
+    })).data.notifications;
+    assert.ok(studentNotifications.some((notice) => notice.announcement_id === departmentNoticeId));
+    assert.ok(studentNotifications.some((notice) => notice.announcement_id === campusNoticeId));
+    assert.ok(!studentNotifications.some((notice) => notice.announcement_id === collegeNoticeId));
+    assert.ok(otherStudentNotifications.some((notice) => notice.announcement_id === collegeNoticeId));
+    assert.ok(otherStudentNotifications.some((notice) => notice.announcement_id === campusNoticeId));
+    assert.ok(!otherStudentNotifications.some((notice) => notice.announcement_id === departmentNoticeId));
   });
 
   it('supports keyword search and department/category filtering', async () => {

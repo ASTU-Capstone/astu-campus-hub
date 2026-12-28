@@ -1,8 +1,8 @@
 import { useLanguage } from '../Language';
 import { NoticeActions } from './Engagement';
 import React from 'react';
-import { X, FileText, Building2, Calendar, Clock, UserCheck, AlertTriangle } from 'lucide-react';
-import { formatDate } from './NoticeCard';
+import { X, FileText, Building2, Calendar, Clock, UserCheck, AlertTriangle, UsersRound } from 'lucide-react';
+import { formatDate, getAudienceLabel } from './NoticeCard';
 
 export default function NoticeModal({ notice, onClose, onSignIn }) {
   const { t, language } = useLanguage();
@@ -55,6 +55,10 @@ export default function NoticeModal({ notice, onClose, onSignIn }) {
             fontSize: '0.85rem',
           }}
         >
+          <div>
+            <strong><UsersRound size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Audience:")}</strong>
+            <div>{getAudienceLabel(notice, t)}</div>
+          </div>
           <div>
             <strong><Building2 size={14} style={{ verticalAlign: 'text-bottom' }} /> {t("Issuing Office:")}</strong>
             <div>{t(notice.source_office)} ({t(notice.department_name)}{notice.college_name ? `, ${t(notice.college_name)}` : ''})</div>

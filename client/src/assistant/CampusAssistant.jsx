@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarDays, Clock3, FileText, Landmark, MessageCircle, 
 import { apiRequest } from '../api';
 import { useLanguage } from '../Language';
 import { translate } from '../translate';
+import { getAudienceLabel } from '../components/NoticeCard';
 import { chatRequest } from './history';
 import './assistant.css';
 
@@ -44,7 +45,7 @@ function Answer({ reply, locale, onNotice, onOffice }) {
           {reply.detail && index === 0 && notice.description && (
             <span className="assistant-quote">{t(notice.description)}</span>
           )}
-          <small>{t(notice.source_office || notice.department_name)}{notice.publication_date && ' · ' + format(notice.publication_date)}</small>
+          <small>{t(notice.source_office || notice.department_name)} · {t('Audience:')} {getAudienceLabel(notice, t)}{notice.publication_date && ' · ' + format(notice.publication_date)}</small>
         </button>
       ))}
     </div>

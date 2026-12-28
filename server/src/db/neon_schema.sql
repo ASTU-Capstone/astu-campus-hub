@@ -58,6 +58,9 @@ CREATE TABLE IF NOT EXISTS announcements (
   department_id INTEGER NOT NULL REFERENCES departments(id),
   author_id INTEGER NOT NULL REFERENCES users(id),
   source_office VARCHAR(150) NOT NULL,
+  audience_type VARCHAR(20) NOT NULL DEFAULT 'department',
+  audience_department_id INTEGER NULL REFERENCES departments(id) ON DELETE SET NULL,
+  audience_college_id INTEGER NULL REFERENCES colleges(id) ON DELETE SET NULL,
   status VARCHAR(20) NOT NULL CHECK (status IN ('pending', 'published', 'rejected', 'withdrawn', 'archived')) DEFAULT 'pending',
   is_important INTEGER NOT NULL DEFAULT 0,
   publication_date TIMESTAMPTZ NULL,
@@ -69,6 +72,16 @@ CREATE TABLE IF NOT EXISTS announcements (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE announcements
+  ADD COLUMN IF NOT EXISTS audience_type VARCHAR(20) NOT NULL DEFAULT 'department';
+ALTER TABLE announcements
+  ADD COLUMN IF NOT EXISTS audience_department_id INTEGER NULL REFERENCES departments(id) ON DELETE SET NULL;
+ALTER TABLE announcements
+  ADD COLUMN IF NOT EXISTS audience_college_id INTEGER NULL REFERENCES colleges(id) ON DELETE SET NULL;
+UPDATE announcements
+SET audience_department_id = department_id
+WHERE audience_type = 'department' AND audience_department_id IS NULL;
 
 CREATE TABLE IF NOT EXISTS notifications (
   id SERIAL PRIMARY KEY,

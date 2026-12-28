@@ -4,6 +4,7 @@ import { authenticate, authorizeRoles } from '../middleware/auth.js';
 import { getDb } from '../db/database.js';
 import { campusDay } from '../services/reminders.js';
 import { BASE_SELECT } from './announcements.js';
+import { audienceFilter } from '../utils/audience.js';
 
 const router = express.Router();
 const student = authorizeRoles('student');
@@ -37,7 +38,11 @@ router.get('/me', student, route(async ({ user }, res, db) => {
   const preferences = await db.get(
     'SELECT important, deadlines, reminders FROM student_preferences WHERE student_id = ?', [user.id]);
   const activity = await db.query('SELECT * FROM student_activity WHERE student_id = ?', [user.id]);
-  const notices = await db.query(BASE_SELECT + " WHERE a.status = 'published'");
+  const visibility = audienceFilter(user);
+  const notices = await db.query(
+    `${BASE_SELECT} WHERE a.status = 'published' AND ${visibility.sql}`,
+    visibility.params
+  );
   const byId = new Map(activity.map(row => [row.announcement_id, row]));
   const interests = new Set();
   for (const notice of notices) {
@@ -111,7 +116,11 @@ router.post('/publisher/:id/:studentId', author, route(async ({ user, params, bo
 }));
 
 router.get('/:id', student, route(async ({ user, params }, res, db) => {
-  const notice = await db.get("SELECT * FROM announcements WHERE id = ? AND status = 'published'", [Number(params.id)]);
+  const visibility = audienceFilter(user);
+  const notice = await db.get(
+    `SELECT a.* FROM announcements a WHERE a.id = ? AND a.status = 'published' AND ${visibility.sql}`,
+    [Number(params.id), ...visibility.params]
+  );
   if (!notice) return res.sendStatus(404);
   const engagement = await db.get('SELECT * FROM student_activity WHERE student_id = ? AND announcement_id = ?',
     [user.id, notice.id]);
@@ -119,7 +128,11 @@ router.get('/:id', student, route(async ({ user, params }, res, db) => {
 }));
 
 router.put('/:id', student, route(async ({ user, params, body }, res, db) => {
-  const notice = await db.get("SELECT * FROM announcements WHERE id = ? AND status = 'published'", [Number(params.id)]);
+  const visibility = audienceFilter(user);
+  const notice = await db.get(
+    `SELECT a.* FROM announcements a WHERE a.id = ? AND a.status = 'published' AND ${visibility.sql}`,
+    [Number(params.id), ...visibility.params]
+  );
   if (!notice) return res.sendStatus(404);
   const ids = [user.id, notice.id];
   const now = new Date().toISOString();

@@ -22,6 +22,9 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
     description: '',
     category_id: '',
     department_id: '',
+    audience_type: 'department',
+    audience_department_id: '',
+    audience_college_id: '',
     source_office: '',
     is_important: false,
     deadline_date: '',
@@ -64,6 +67,9 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       description: '',
       category_id: categories[0]?.id || '',
       department_id: departments[0]?.id || '',
+      audience_type: 'department',
+      audience_department_id: departments[0]?.id || '',
+      audience_college_id: '',
       source_office: '',
       is_important: false,
       deadline_date: '',
@@ -87,6 +93,9 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       description: notice.description,
       category_id: notice.category_id,
       department_id: notice.department_id,
+      audience_type: notice.audience_type || 'department',
+      audience_department_id: notice.audience_department_id || '',
+      audience_college_id: notice.audience_college_id || '',
       source_office: notice.source_office,
       is_important: notice.is_important === 1,
       deadline_date: notice.deadline_date ? notice.deadline_date.slice(0, 10) : '',
@@ -105,7 +114,9 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       const payload = {
         ...form,
         category_id: Number(form.category_id),
-        department_id: Number(form.department_id),
+        department_id: form.department_id ? Number(form.department_id) : null,
+        audience_department_id: form.audience_type === 'department' ? Number(form.audience_department_id) : null,
+        audience_college_id: form.audience_type === 'college' ? Number(form.audience_college_id) : null,
         deadline_date: form.deadline_date ? new Date(form.deadline_date).toISOString() : null,
         event_date: form.event_date ? new Date(form.event_date).toISOString() : null,
       };
@@ -152,6 +163,17 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
   const publishedCount = myNotices.filter((notice) => notice.status === 'published').length;
   const pendingCount = myNotices.filter((notice) => notice.status === 'pending').length;
+  const colleges = [...new Map(departments.filter((department) => department.college_id)
+    .map((department) => [department.college_id, {
+      id: department.college_id,
+      name: department.college_name,
+      code: department.college_code,
+    }])).values()];
+  const selectedAudience = form.audience_type === 'campus'
+    ? 'Campus-wide'
+    : form.audience_type === 'college'
+      ? colleges.find((college) => String(college.id) === String(form.audience_college_id))?.name || 'Select College'
+      : departments.find((department) => String(department.id) === String(form.audience_department_id))?.name || 'Select Department';
 
   return (
     <div className="dashboard-page publisher-dashboard">
@@ -222,15 +244,70 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                 </select>
               </div>
               <div className="form-group">
-                <label>{t("Department")}</label>
-                <DepartmentSelect
-                  departments={departments}
-                  value={form.department_id}
-                  onChange={(e) => setForm({ ...form, department_id: e.target.value })}
+                <label htmlFor="audienceType">{t("Target Audience")}</label>
+                <select
+                  id="audienceType"
+                  className="select"
+                  value={form.audience_type}
+                  onChange={(e) => {
+                    const audience_type = e.target.value;
+                    setForm({
+                      ...form,
+                      audience_type,
+                      audience_department_id: audience_type === 'department' ? (departments[0]?.id || '') : '',
+                      audience_college_id: audience_type === 'college' ? (colleges[0]?.id || '') : '',
+                    });
+                  }}
                   required
-                  placeholder={t("Select Department")}
-                />
+                >
+                  <option value="department">{t("Department")}</option>
+                  <option value="college">{t("College")}</option>
+                  <option value="campus">{t("Campus-wide")}</option>
+                </select>
               </div>
+              {form.audience_type === 'department' && (
+                <div className="form-group">
+                  <label htmlFor="audienceDepartment">{t("Target Department")}</label>
+                  <DepartmentSelect
+                    id="audienceDepartment"
+                    departments={departments}
+                    value={form.audience_department_id}
+                    onChange={(e) => setForm({
+                      ...form,
+                      audience_department_id: e.target.value,
+                      department_id: e.target.value,
+                    })}
+                    required
+                    placeholder={t("Select Department")}
+                  />
+                </div>
+              )}
+              {form.audience_type === 'college' && (
+                <div className="form-group">
+                  <label htmlFor="audienceCollege">{t("Target College")}</label>
+                  <select
+                    id="audienceCollege"
+                    className="select"
+                    value={form.audience_college_id}
+                    onChange={(e) => {
+                      const department = departments.find((item) => String(item.college_id) === e.target.value);
+                      setForm({
+                        ...form,
+                        audience_college_id: e.target.value,
+                        department_id: department?.id || form.department_id,
+                      });
+                    }}
+                    required
+                  >
+                    <option value="">{t("Select College")}</option>
+                    {colleges.map((college) => (
+                      <option key={college.id} value={college.id}>
+                        {t(college.name)} {college.code ? `(${college.code})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="form-row">
@@ -240,7 +317,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                   className="input"
                   value={form.source_office}
                   onChange={(e) => setForm({ ...form, source_office: e.target.value })}
-                  placeholder={t("Defaults to selected department name")}
+                  placeholder={t("Defaults to selected audience")}
                 />
               </div>
               <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingTop: '1.6rem' }}>
@@ -286,6 +363,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 required
               />
+            </div>
+
+            <div className="card" role="status" style={{ marginBottom: '1rem', background: '#eff6ff' }}>
+              <strong>{t("Review target audience before publishing")}</strong>
+              <div>{t("This notice will be visible to:")} <strong>{t(selectedAudience)}</strong></div>
             </div>
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>

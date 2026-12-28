@@ -11,9 +11,20 @@ export async function notifyOnPublish(announcement) {
     return;
   }
 
+  const audienceCondition = announcement.audience_type === 'department'
+    ? 'u.department_id = ?'
+    : announcement.audience_type === 'college'
+      ? 'u.department_id IN (SELECT id FROM departments WHERE college_id = ?)'
+      : '1 = 1';
+  const audienceId = announcement.audience_type === 'department'
+    ? announcement.audience_department_id
+    : announcement.audience_college_id;
+  const audienceParams = announcement.audience_type === 'campus' ? [] : [audienceId];
   const users = await db.query(
     `SELECT u.id FROM users u LEFT JOIN student_preferences p ON p.student_id = u.id
-     WHERE u.is_active = 1 AND (u.role <> 'student' OR COALESCE(${announcement.is_important ? 'p.important' : 'p.deadlines'}, 1) = 1)`
+     WHERE u.is_active = 1 AND u.role = 'student' AND ${audienceCondition}
+       AND COALESCE(${announcement.is_important ? 'p.important' : 'p.deadlines'}, 1) = 1`,
+    audienceParams
   );
   const type = announcement.is_important ? 'important_notice' : 'deadline_reminder';
   const title = announcement.is_important

@@ -2,6 +2,7 @@
 import { getDb } from '../db/database.js';
 import { authenticate } from '../middleware/auth.js';
 import { answerCampusQuestion } from '../../../client/src/assistant/engine.js';
+import { audienceFilter } from '../utils/audience.js';
 
 const router = express.Router();
 const pageSize = 20;
@@ -47,15 +48,20 @@ router.post('/', async (req, res, next) => {
     }
     const value = req.user.id;
     const db = getDb();
+    const visibility = audienceFilter(req.user);
     const [history, notices, departments] = await Promise.all([
       db.query(`SELECT reply FROM chat_history WHERE user_id = ? ORDER BY id DESC LIMIT 20`, [value]),
       db.query(`SELECT a.id, a.status, a.title, a.description, a.department_id, a.source_office,
                        a.publication_date, a.deadline_date, a.event_date, a.is_important, a.created_at,
-                       c.name AS category_name, d.name AS department_name, d.code AS department_code
+                       a.audience_type, c.name AS category_name, d.name AS department_name, d.code AS department_code,
+                       target_department.name AS audience_department_name, target_college.name AS audience_college_name
                 FROM announcements a
                 JOIN departments d ON a.department_id = d.id
                 JOIN categories c ON a.category_id = c.id
-                WHERE a.status = 'published' ORDER BY a.id DESC`),
+                LEFT JOIN departments target_department ON a.audience_department_id = target_department.id
+                LEFT JOIN colleges target_college ON a.audience_college_id = target_college.id
+                WHERE a.status = 'published' ${visibility.sql ? `AND ${visibility.sql}` : ''}
+                ORDER BY a.id DESC`, visibility.params),
       db.query('SELECT id, name, code, description, college_id FROM departments ORDER BY name'),
     ]);
     const replies = history.map((row) => JSON.parse(row.reply));
@@ -73,6 +79,9 @@ router.post('/', async (req, res, next) => {
       reply.notices = reply.notices.map((notice, i) => ({
         id: notice.id, title: notice.title, event_date: notice.event_date,
         deadline_date: notice.deadline_date, publication_date: notice.publication_date,
+        audience_type: notice.audience_type,
+        audience_department_name: notice.audience_department_name,
+        audience_college_name: notice.audience_college_name,
         source_office: notice.source_office || notice.department_name,
         description: reply.detail && i === 0 ? notice.description : undefined,
       }));
