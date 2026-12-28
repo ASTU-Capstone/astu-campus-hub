@@ -53,13 +53,6 @@ export default function AuthModal({ isOpen, onClose }) {
     }
   };
 
-  const quickFill = (demoEmail) => {
-    setMode('login');
-    setIdentifier(demoEmail);
-    setPassword('Password123!');
-    setError('');
-  };
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
@@ -104,7 +97,7 @@ export default function AuthModal({ isOpen, onClose }) {
                   className="input"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={t("e.g. student@astu.edu.et or UGR/30645/15")}
+                  placeholder={t("University Email or ID")}
                   required
                 />
               </div>
@@ -183,23 +176,6 @@ export default function AuthModal({ isOpen, onClose }) {
             {submitting ? t("Please wait...") : mode === 'login' ? t("Sign In") : t("Create Student Account")}
           </button>
         </form>
-
-        <div className="demo-accounts">
-          <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>
-            {t("Quick-fill Demo Accounts (Password: Password123!):")}
-          </div>
-          <div className="demo-grid">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('student@astu.edu.et')}>
-              {t("Student")}
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('publisher@astu.edu.et')}>
-              {t("Publisher")}
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => quickFill('admin@astu.edu.et')}>
-              {t("Admin")}
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

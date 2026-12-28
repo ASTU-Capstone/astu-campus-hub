@@ -77,7 +77,7 @@ export default function Navbar({
   };
 
   return (
-    <header className={`navbar ${workspaceMode ? 'navbar-workspace navbar-home' : activePage === 'home' ? 'navbar-home' : ''}`}>
+    <header className={`navbar ${workspaceMode ? 'navbar-workspace navbar-home' : 'navbar-home'}`}>
       <div className="navbar-inner">
         <button
           type="button"

@@ -13,7 +13,7 @@ import {
   Search,
 } from 'lucide-react';
 import { apiRequest } from '../api';
-import { formatDate } from '../components/NoticeCard';
+import CampusEvents from '../components/CampusEvents';
 import DepartmentSelect from '../components/DepartmentSelect';
 import astuGateImg from '../assets/astu1.jpg';
 import campusWalkwayImg from '../assets/Ethiopia-Student-G.webp';
@@ -49,11 +49,10 @@ function EmptySection({ loading, error, emptyText }) {
 export default function LandingPage({
   user,
   onNavigateFeed,
-
   onNavigateDashboard,
   onSelectNotice,
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [photo, setPhoto] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [notices, setNotices] = useState([]);
@@ -92,11 +91,16 @@ export default function LandingPage({
     };
   }, []);
 
-  const { importantNotices, latestNotices, upcomingEvents } = useMemo(() => {
+  useEffect(() => {
+    if (!loading && window.location.hash === '#events') {
+      document.getElementById('events')?.scrollIntoView({ behavior: 'instant' });
+    }
+  }, [loading]);
+
+  const { importantNotices, latestNotices } = useMemo(() => {
     const newestFirst = (left, right) =>
       new Date(right.publication_date || right.created_at) -
       new Date(left.publication_date || left.created_at);
-    const now = Date.now();
 
     return {
       importantNotices: notices
@@ -104,10 +108,6 @@ export default function LandingPage({
         .sort(newestFirst)
         .slice(0, 3),
       latestNotices: notices.filter((notice) => !notice.is_important).sort(newestFirst).slice(0, 3),
-      upcomingEvents: notices
-        .filter((notice) => notice.event_date && new Date(notice.event_date).getTime() >= now)
-        .sort((left, right) => new Date(left.event_date) - new Date(right.event_date))
-        .slice(0, 4),
     };
   }, [notices]);
   const eventsCategory = categories.find((category) => category.slug === 'campus-events');
@@ -244,46 +244,14 @@ export default function LandingPage({
           );
         })}
       </div>
-      <section className="pulse-section" id="events">
-        <SectionHeading
-          eyebrow={t("Mark your calendar")}
-          title={t("Upcoming events")}
-
-          action={(
-            <button
-              className="pulse-text-link"
-              onClick={() => onNavigateFeed(eventsCategory ? { categoryId: String(eventsCategory.id) } : {})}
-            >
-              {eventsCategory ? t("Browse event notices") : t("Browse all notices")} <ArrowRight size={16} />
-            </button>
-          )}
-        />
-        {upcomingEvents.length > 0 ? (
-          <div className="pulse-events-grid">
-            {upcomingEvents.map((event) => (
-              <button
-                type="button"
-                className="pulse-event-card"
-                key={event.id}
-                onClick={() => onSelectNotice(event)}
-                aria-label={`${t('View event')}: ${t(event.title)}`}
-              >
-                <span className="pulse-event-date">
-                  <CalendarDays size={18} aria-hidden="true" />
-                  {formatDate(language, event.event_date)}
-                </span>
-                <span className="pulse-event-copy">
-                  <strong>{t(event.title)}</strong>
-                  <span>{t(event.department_name || event.source_office)}</span>
-                </span>
-                <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <EmptySection loading={loading} error={portalError} emptyText={t("No upcoming events have been posted.")} />
-        )}
-      </section>
+      <CampusEvents
+        notices={notices}
+        loading={loading}
+        error={portalError}
+        onSelect={onSelectNotice}
+        onBrowse={() => onNavigateFeed(eventsCategory ? { categoryId: String(eventsCategory.id) } : {})}
+        browseLabel={eventsCategory ? t("Browse event notices") : t("Browse all notices")}
+      />
 
       <section className="pulse-campus-showcase" aria-labelledby="pulse-campus-title">
         <div className="pulse-campus-story">

@@ -99,6 +99,7 @@ export default function App() {
         )}
         {activePage === 'feed' && (
           <FeedPage
+            onCalendar={() => handleNavigateSection('events')}
             initialSearch={initialFeedFilters.q}
             initialCategoryId={initialFeedFilters.categoryId}
             initialDepartmentId={initialFeedFilters.departmentId}
