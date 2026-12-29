@@ -46,8 +46,6 @@ CREATE TABLE IF NOT EXISTS users (
 
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 UPDATE users SET role = 'admin' WHERE role = 'reviewer';
-UPDATE users SET role = 'publisher'
-WHERE LOWER(email) IN ('publisher@astu.edu.et', 'osa.pub@astu.edu.et') AND role = 'admin';
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student', 'publisher', 'admin'));
 
 CREATE TABLE IF NOT EXISTS announcements (

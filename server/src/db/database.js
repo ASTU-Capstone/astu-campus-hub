@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
-import { hashPassword } from '../utils/auth.js';
+import { hashPassword, verifyPassword } from '../utils/auth.js';
 
 const { Pool } = pg;
 
@@ -114,67 +114,88 @@ function migrateSqliteRoles(sqlite) {
 
 const engagementSchema = fs.readFileSync(new URL('./engagement.sql', import.meta.url), 'utf8');
 
+function postgresAdapter(pool, connection = pool) {
+  return {
+    dialect: 'postgres',
+    pool,
+    async query(sql, params = []) {
+      const res = await connection.query(toPgPlaceholders(sql), params);
+      return res.rows;
+    },
+    async get(sql, params = []) {
+      const res = await connection.query(toPgPlaceholders(sql), params);
+      return res.rows[0] || null;
+    },
+    async run(sql, params = []) {
+      const res = await connection.query(toPgPlaceholders(sql), params);
+      return { changes: res.rowCount || 0, lastInsertRowid: res.rows?.[0]?.id ?? null };
+    },
+    async insert(sql, params = []) {
+      const pgSql = toPgPlaceholders(sql).replace(/;\s*$/, '') + ' RETURNING id';
+      const res = await connection.query(pgSql, params);
+      return { lastInsertRowid: res.rows[0]?.id ?? null, changes: res.rowCount || 0 };
+    },
+    async close() {
+      await pool.end();
+    },
+  };
+}
+
+export async function preparePostgres(connection) {
+  const adapter = postgresAdapter(null, connection);
+  const schemaSql = fs.readFileSync(new URL('./neon_schema.sql', import.meta.url), 'utf8');
+  await connection.query(schemaSql);
+  await connection.query(engagementSchema);
+  await connection.query(`
+    CREATE OR REPLACE FUNCTION notify_feedback_reply() RETURNS trigger AS $$
+    BEGIN
+      ${replyNotification}
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+    DROP TRIGGER IF EXISTS feedback_reply_notification ON student_activity;
+    CREATE TRIGGER feedback_reply_notification AFTER UPDATE OF reply ON student_activity
+      FOR EACH ROW WHEN (OLD.reply IS NULL AND NEW.reply IS NOT NULL AND NEW.submitted_at IS NOT NULL)
+      EXECUTE FUNCTION notify_feedback_reply();
+  `);
+  await connection.query(sessionSchema);
+  await seedIfEmpty(adapter);
+}
+
 export async function initDb(options = {}) {
   const connectionString = options.databaseUrl ?? process.env.DATABASE_URL;
 
   if (connectionString && !options.forceSqlite) {
     const pool = new Pool({
       connectionString,
-      ssl: { rejectUnauthorized: false },
+      max: 4,
+      connectionTimeoutMillis: 10000,
+      ssl: { rejectUnauthorized: true },
     });
 
-    await pool.query('SELECT 1');
+    if (options.runtimeOnly) await pool.query('SELECT 1');
 
-    const adapter = {
-      dialect: 'postgres',
-      pool,
-      async query(sql, params = []) {
-        const res = await pool.query(toPgPlaceholders(sql), params);
-        return res.rows;
-      },
-      async get(sql, params = []) {
-        const res = await pool.query(toPgPlaceholders(sql), params);
-        return res.rows[0] || null;
-      },
-      async run(sql, params = []) {
-        const res = await pool.query(toPgPlaceholders(sql), params);
-        return { changes: res.rowCount || 0, lastInsertRowid: res.rows?.[0]?.id ?? null };
-      },
-      async insert(sql, params = []) {
-        const pgSql = toPgPlaceholders(sql).replace(/;\s*$/, '') + ' RETURNING id';
-        const res = await pool.query(pgSql, params);
-        return { lastInsertRowid: res.rows[0]?.id ?? null, changes: res.rowCount || 0 };
-      },
-      async close() {
-        await pool.end();
-      },
-    };
-
-    const schemaSql = fs.readFileSync(
-      path.resolve(process.cwd(), 'src', 'db', 'neon_schema.sql'),
-      'utf8'
-    );
-    await pool.query(schemaSql);
-    await pool.query(engagementSchema);
-    await pool.query(`
-      CREATE OR REPLACE FUNCTION notify_feedback_reply() RETURNS trigger AS $$
-      BEGIN
-        ${replyNotification}
-        RETURN NEW;
-      END;
-      $$ LANGUAGE plpgsql;
-      DROP TRIGGER IF EXISTS feedback_reply_notification ON student_activity;
-      CREATE TRIGGER feedback_reply_notification AFTER UPDATE OF reply ON student_activity
-        FOR EACH ROW WHEN (OLD.reply IS NULL AND NEW.reply IS NOT NULL AND NEW.submitted_at IS NOT NULL)
-        EXECUTE FUNCTION notify_feedback_reply();
-    `);
-    await pool.query(sessionSchema);
-    await seedIfEmpty(adapter);
+    const adapter = postgresAdapter(pool);
+    if (!options.runtimeOnly) {
+      const connection = await pool.connect();
+      try {
+        await connection.query('BEGIN');
+        await connection.query('SELECT pg_advisory_xact_lock(714820)');
+        await preparePostgres(connection);
+        await connection.query('COMMIT');
+      } catch (error) {
+        await connection.query('ROLLBACK');
+        throw error;
+      } finally {
+        connection.release();
+      }
+    }
     dbAdapter = adapter;
     console.log('Connected to Neon PostgreSQL database.');
     return adapter;
   }
 
+  if (options.runtimeOnly || process.env.VERCEL) throw new Error('DATABASE_URL is required on Vercel.');
   const { DatabaseSync } = await import('node:sqlite');
   const dbPath =
     options.sqlitePath ||
@@ -343,10 +364,28 @@ export async function initDb(options = {}) {
   return adapter;
 }
 
+async function ensureProductionAdmin(db) {
+  const demos = await db.query(`SELECT password_hash FROM users WHERE is_active = 1 AND LOWER(email) IN
+    ('student@astu.edu.et', 'publisher@astu.edu.et', 'reviewer@astu.edu.et', 'admin@astu.edu.et', 'osa.pub@astu.edu.et')`);
+  if (demos.some(user => verifyPassword('Password123!', user.password_hash))) {
+    throw new Error('Active demo credentials detected. Disable demo accounts or use a clean production database.');
+  }
+  if (await db.get("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1")) return;
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !email.includes('@') || !password || password.trim().length < 16) {
+    throw new Error('First deployment requires ADMIN_EMAIL and a private ADMIN_PASSWORD of at least 16 characters.');
+  }
+  await db.insert(`INSERT INTO users (university_id, full_name, email, password_hash, role, is_active)
+    VALUES (?, ?, ?, ?, 'admin', 1)`, ['ASTU-ADMIN', 'ASTU Pulse Administrator', email, hashPassword(password)]);
+}
+
 async function seedIfEmpty(db) {
   const existingDepartments = await db.get('SELECT COUNT(*) AS cnt FROM departments');
+  const production = process.env.NODE_ENV === 'production' || process.env.VERCEL;
+  // Preserve administrator changes to departments on subsequent production builds.
+  if (production && Number(existingDepartments.cnt) > 0) return ensureProductionAdmin(db);
   await seedCollegesAndDepartments(db);
-
   if (Number(existingDepartments.cnt) > 0) return;
 
   const categories = [
@@ -360,6 +399,8 @@ async function seedIfEmpty(db) {
   for (const c of categories) {
     await db.insert('INSERT INTO categories (name, slug, color) VALUES (?, ?, ?)', c);
   }
+
+  if (production) return ensureProductionAdmin(db);
 
   const demoPass = hashPassword('Password123!');
   const users = [

@@ -43,7 +43,8 @@ export function createApp() {
   app.use((err, req, res, next) => {
     console.error(err);
     res.status(err.status || 500).json({
-      error: err.message || 'Internal server error',
+      error: process.env.NODE_ENV === 'production' && (!err.status || err.status >= 500)
+        ? 'Internal server error' : err.message || 'Internal server error',
     });
   });
 

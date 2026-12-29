@@ -96,6 +96,35 @@ npm run dev --prefix client
 
 Visit **[ASTU Pulse](http://localhost:5173)** or jump to the [events calendar](http://localhost:5173/#events). To create a student account, select **Sign In / Register → Student Register**. An administrator can assign publisher or administrator access.
 
+## Deploy to Vercel
+
+Import [ASTU Pulse](https://github.com/ASTU-Capstone/astu-campus-hub) into Vercel as one project.
+Choose **Other** for the framework preset and keep the repository root as the root directory.
+Leave build and output overrides off. The checked-in `vercel.json` installs both packages,
+builds the React site, prepares PostgreSQL, and routes `/api/*` to the Node.js 24 function.
+
+Use an empty Neon database for the first deployment. Back up any existing database before
+running the build because it applies schema changes. Use a separate database and secrets
+for preview deployments. Never expose production credentials to preview builds.
+
+| Vercel environment variable | Value |
+| --- | --- |
+| `DATABASE_URL` | Neon pooled PostgreSQL connection string with TLS enabled |
+| `JWT_SECRET` | A unique random secret of at least 32 characters |
+| `CRON_SECRET` | A different random secret of at least 32 characters for the daily reminder job |
+| `ADMIN_EMAIL` | Email for the first administrator |
+| `ADMIN_PASSWORD` | A unique password of at least 16 characters for the first administrator |
+
+Set the variables in Vercel before deploying. Keep them server-side and out of Git.
+Generate each secret separately with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+Keep `JWT_SECRET` stable across deployments.
+
+After deploying, check `/api/health` for `"status":"ok"`, sign in with the administrator email,
+refresh the page, and create a publisher account under **Users & Roles**. Remove the two
+bootstrap admin variables once an active administrator exists. Redeploying never resets
+an existing administrator's password. The daily reminder job runs at 03:00 UTC and
+students also receive due reminders when their inbox refreshes.
+
 ## Database setup
 
 | Option | Configuration |
@@ -104,7 +133,7 @@ Visit **[ASTU Pulse](http://localhost:5173)** or jump to the [events calendar](h
 | **Neon PostgreSQL** | Set `DATABASE_URL` in `server/.env`. The API applies the [PostgreSQL schema](server/src/db/neon_schema.sql) at startup. |
 
 > [!IMPORTANT]
-> An empty database is populated with sample notices and demo accounts, including privileged accounts. Before exposing the app publicly, review the [seed logic](server/src/db/database.js), disable or replace demo accounts, and set a unique `JWT_SECRET`. Keep `server/.env` out of version control.
+> Local development populates an empty database with sample notices and privileged demo accounts. Production skips demo data and stops setup if known demo accounts still use the default password. Before exposing the app publicly, review the [seed logic](server/src/db/database.js), disable or replace demo accounts, and set a unique `JWT_SECRET`. Keep `server/.env` out of version control.
 
 ### Optional Neon configuration
 
