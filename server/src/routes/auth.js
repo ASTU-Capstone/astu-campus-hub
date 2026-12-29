@@ -1,7 +1,8 @@
 import express from 'express';
 import { getDb } from '../db/database.js';
-import { hashPassword, verifyPassword, signToken } from '../utils/auth.js';
-import { authenticate } from '../middleware/auth.js';
+import { hashPassword, verifyPassword } from '../utils/auth.js';
+import { startSession, endSession } from '../services/sessions.js';
+import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { logActivity } from '../services/audit.js';
 
 const router = express.Router();
@@ -30,7 +31,6 @@ router.post('/login', async (req, res, next) => {
       return res.status(403).json({ error: 'Your account has been deactivated. Contact an administrator.' });
     }
 
-    const token = signToken({ sub: user.id, role: user.role });
     await logActivity({
       userId: user.id,
       action: 'user_login',
@@ -40,7 +40,7 @@ router.post('/login', async (req, res, next) => {
     });
 
     const { password_hash, ...safeUser } = user;
-    res.json({ token, user: safeUser });
+    res.json(await startSession(req, res, safeUser));
   } catch (err) {
     next(err);
   }
@@ -90,15 +90,27 @@ router.post('/register', async (req, res, next) => {
       details: `Student registered: ${newUser.full_name} (${newUser.university_id})`,
     });
 
-    const token = signToken({ sub: newUser.id, role: newUser.role });
-    res.status(201).json({ token, user: newUser });
+    res.status(201).json(await startSession(req, res, newUser));
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/logout', authenticate, async (req, res, next) => {
+router.post('/session', authenticate, async (req, res, next) => {
   try {
+    if (!req.headers.authorization || req.get('X-ASTU-Session') !== 'cookie') {
+      return res.status(400).json({ error: 'A bearer session is required for migration.' });
+    }
+    res.json(await startSession(req, res, req.user, req.expiresAt));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/logout', optionalAuth, async (req, res, next) => {
+  try {
+    await endSession(req, res);
+    if (!req.user) return res.json({ message: 'Signed out successfully.' });
     await logActivity({
       userId: req.user.id,
       action: 'user_logout',
@@ -113,7 +125,7 @@ router.post('/logout', authenticate, async (req, res, next) => {
 });
 
 router.get('/me', authenticate, (req, res) => {
-  res.json({ user: req.user });
+  res.json({ user: req.user, expiresAt: req.expiresAt });
 });
 
 router.patch('/profile', authenticate, async (req, res, next) => {

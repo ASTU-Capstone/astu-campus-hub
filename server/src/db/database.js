@@ -7,6 +7,15 @@ const { Pool } = pg;
 
 let dbAdapter = null;
 
+const sessionSchema = `
+  CREATE TABLE IF NOT EXISTS browser_sessions (
+    session_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS browser_sessions_expiry ON browser_sessions(expires_at);
+`;
+
 function toPgPlaceholders(sql) {
   let idx = 0;
   return sql.replace(/\?/g, () => `$${++idx}`);
@@ -109,6 +118,7 @@ export async function initDb(options = {}) {
     );
     await pool.query(schemaSql);
     await pool.query(engagementSchema);
+    await pool.query(sessionSchema);
     await seedIfEmpty(adapter);
     dbAdapter = adapter;
     console.log('Connected to Neon PostgreSQL database.');
@@ -271,6 +281,7 @@ export async function initDb(options = {}) {
 
   const hadPublisherRole = migrateSqliteRoles(sqlite);
   sqlite.exec(engagementSchema);
+  sqlite.exec(sessionSchema);
   await sqlite.prepare("UPDATE users SET role = 'admin' WHERE role = 'reviewer'").run();
   if (!hadPublisherRole) {
     await sqlite.prepare(

@@ -5,7 +5,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is required in production');
 }
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32);
-const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24 hours
+export const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -78,7 +78,7 @@ export function verifyToken(token) {
   try {
     const decoded = JSON.parse(base64UrlDecode(body));
     const now = Math.floor(Date.now() / 1000);
-    if (decoded.exp && decoded.exp < now) return null;
+    if (decoded.exp && decoded.exp <= now) return null;
     return decoded;
   } catch {
     return null;

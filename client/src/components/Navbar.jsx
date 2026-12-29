@@ -211,9 +211,13 @@ export default function Navbar({
               <button
                 className="nav-btn"
                 aria-label={t("Sign out")}
-                onClick={() => {
-                  logout();
-                  navigate('home');
+                onClick={async () => {
+                  try {
+                    await logout();
+                    navigate('home');
+                  } catch {
+                    window.alert(t('Could not sign out. Check your connection and try again.'));
+                  }
                 }}
               >
                 <LogOut size={16} />

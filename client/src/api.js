@@ -1,35 +1,25 @@
-const TOKEN_KEY = 'astu_campus_token';
-
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token) {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
-  }
-}
-
 export async function apiRequest(path, options = {}) {
-  const token = getToken();
+
   const headers = {
+    'X-ASTU-Session': 'cookie',
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   const res = await fetch(`/api${path}`, {
     ...options,
+    credentials: 'same-origin',
     headers,
   });
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const error = new Error(data.error || `Request failed (${res.status})`);
+    error.status = res.status;
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event('astu:check-session'));
+    }
+    throw error;
   }
   return data;
 }

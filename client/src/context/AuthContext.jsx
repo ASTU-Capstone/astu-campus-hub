@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { apiRequest, getToken, setToken } from '../api';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { apiRequest } from '../api';
 
 const AuthContext = createContext(null);
 
@@ -9,86 +9,115 @@ export function AuthProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  const [expiresAt, setExpiresAt] = useState(null);
+  const generation = useRef(0);
+  const retry = useRef(null);
+
+  const applySession = useCallback((data) => {
+    generation.current++;
+    clearTimeout(retry.current);
+    setUser(data?.user ?? null);
+    setExpiresAt(data?.expiresAt ?? null);
+    setNotifications([]);
+    setUnreadCount(0);
+    setLoading(false);
+    try { localStorage.removeItem('astu_campus_token'); } catch { /* Storage disabled */ }
+  }, []);
+
   const loadNotifications = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setNotifications([]);
-      setUnreadCount(0);
-      return;
-    }
+    const current = generation.current;
     try {
       const data = await apiRequest('/notifications');
-      if (token !== getToken()) return;
+      if (current !== generation.current) return;
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
     } catch {
-      // ignore if token invalid
+      // Keep the inbox during transient outages.
     }
   }, []);
 
-  const refreshMe = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
+  useEffect(() => {
+    let active = true;
+    let checking = false;
+    async function restore() {
+      if (checking) return;
+      checking = true;
+      const current = generation.current;
+      let legacy;
+      try { legacy = localStorage.getItem('astu_campus_token'); } catch { /* Cookies still work */ }
+      try {
+        let data;
+        try {
+          data = await apiRequest('/auth/me');
+        } catch (error) {
+          if (error.status !== 401 || !legacy) throw error;
+          data = await apiRequest('/auth/session', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + legacy },
+          });
+        }
+        if (active && current === generation.current) applySession(data);
+      } catch (error) {
+        if (!active || current !== generation.current) return;
+        if (error.status === 401) applySession(null);
+        else {
+          setLoading(false);
+          clearTimeout(retry.current);
+          retry.current = setTimeout(restore, 5000);
+        }
+      } finally {
+        checking = false;
+      }
     }
-    try {
-      const data = await apiRequest('/auth/me');
-      setUser(data.user);
-      await loadNotifications();
-    } catch {
-      setToken(null);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadNotifications]);
+    const sync = event => {
+      if (event.key === 'astu_session_changed') restore();
+    };
+    restore();
+    window.addEventListener('storage', sync);
+    window.addEventListener('astu:check-session', restore);
+    return () => {
+      active = false;
+      clearTimeout(retry.current);
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('astu:check-session', restore);
+    };
+  }, [applySession]);
 
   useEffect(() => {
-    refreshMe();
-  }, [refreshMe]);
+    if (!expiresAt) return;
+    const expire = () => {
+      if (Date.now() >= expiresAt) applySession(null);
+    };
+    const timer = setTimeout(expire, Math.max(0, expiresAt - Date.now()));
+    window.addEventListener('pageshow', expire);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pageshow', expire);
+    };
+  }, [expiresAt, applySession]);
 
   useEffect(() => {
     if (!user?.id) return;
+    loadNotifications();
     const timer = setInterval(loadNotifications, 60000);
     return () => clearInterval(timer);
-  }, [user?.id, user?.role, loadNotifications]);
+  }, [user?.id, expiresAt, loadNotifications]);
 
-  const login = async (identifier, password) => {
-    const data = await apiRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ identifier, password }),
-    });
-    setToken(data.token);
-    setUser(data.user);
-    await loadNotifications();
+  function updateSession(data) {
+    applySession(data);
+    try { localStorage.setItem('astu_session_changed', String(Date.now())); } catch { /* Optional tab sync */ }
+  }
+
+  const signIn = async (path, payload) => {
+    const data = await apiRequest(path, { method: 'POST', body: JSON.stringify(payload) });
+    updateSession(data);
     return data.user;
   };
-
-  const register = async (payload) => {
-    const data = await apiRequest('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    setToken(data.token);
-    setUser(data.user);
-    await loadNotifications();
-    return data.user;
-  };
+  const login = (identifier, password) => signIn('/auth/login', { identifier, password });
+  const register = payload => signIn('/auth/register', payload);
 
   const logout = async () => {
-    try {
-      if (getToken()) {
-        await apiRequest('/auth/logout', { method: 'POST' });
-      }
-    } catch {
-      // ignore
-    }
-    setToken(null);
-    setUser(null);
-    setNotifications([]);
-    setUnreadCount(0);
+    await apiRequest('/auth/logout', { method: 'POST' });
+    updateSession(null);
   };
 
   const markNotificationRead = async (id) => {

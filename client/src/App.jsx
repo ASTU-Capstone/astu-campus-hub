@@ -27,7 +27,12 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
 
   useEffect(() => {
-    if (loading || !user) return;
+    if (loading) return;
+    setSelectedNotice(null);
+    if (!user) {
+      setActivePage('home');
+      return;
+    }
     const dashboardPage = user.role === 'publisher'
       ? 'publisher'
       : user.role === 'admin'

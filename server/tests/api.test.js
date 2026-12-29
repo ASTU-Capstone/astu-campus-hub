@@ -50,6 +50,36 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
     if (db) await db.close();
   });
 
+  it('persists browser sessions without renewing expiry and revokes them on logout', async () => {
+    const login = async () => {
+      const response = await fetch(baseUrl + '/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-ASTU-Session': 'cookie' },
+        body: JSON.stringify({ identifier: 'student@astu.edu.et', password: 'Password123!' }),
+      });
+      const data = await response.json();
+      assert.equal(response.status, 200);
+      assert.equal(data.token, undefined);
+      const cookie = response.headers.get('set-cookie');
+      assert.match(cookie, /HttpOnly/);
+      assert.match(cookie, /SameSite=Lax/);
+      assert.match(cookie, /Expires=/);
+      return { headers: { Cookie: cookie.split(';')[0], 'X-ASTU-Session': 'cookie' }, data };
+    };
+    const first = await login();
+    const second = await login();
+    const me = await api('/api/auth/me', { headers: first.headers });
+    assert.equal(me.data.user.id, first.data.user.id);
+    assert.equal(me.data.expiresAt, first.data.expiresAt);
+    const logout = await fetch(baseUrl + '/api/auth/logout', { method: 'POST', headers: first.headers });
+    assert.equal(logout.status, 200);
+    assert.match(logout.headers.get('set-cookie'), /1970/);
+    assert.equal((await api('/api/auth/me', { headers: first.headers })).status, 401);
+    assert.equal((await api('/api/auth/me', { headers: second.headers })).status, 200);
+    await db.run('UPDATE browser_sessions SET expires_at = 0 WHERE user_id = ?', [second.data.user.id]);
+    assert.equal((await api('/api/auth/me', { headers: second.headers })).status, 401);
+  });
+
   it('public feed only returns published verified announcements', async () => {
     const { status, data } = await api('/api/announcements');
     assert.equal(status, 200);
