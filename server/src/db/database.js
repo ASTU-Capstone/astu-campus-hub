@@ -373,11 +373,12 @@ async function ensureProductionAdmin(db) {
   if (await db.get("SELECT id FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1")) return;
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
+  const universityId = process.env.ADMIN_UNIVERSITY_ID?.trim() || 'ASTU-ADMIN';
   if (!email || !email.includes('@') || !password || password.trim().length < 16) {
     throw new Error('First deployment requires ADMIN_EMAIL and a private ADMIN_PASSWORD of at least 16 characters.');
   }
   await db.insert(`INSERT INTO users (university_id, full_name, email, password_hash, role, is_active)
-    VALUES (?, ?, ?, ?, 'admin', 1)`, ['ASTU-ADMIN', 'ASTU Pulse Administrator', email, hashPassword(password)]);
+    VALUES (?, ?, ?, ?, 'admin', 1)`, [universityId, 'ASTU Pulse Administrator', email, hashPassword(password)]);
 }
 
 async function seedIfEmpty(db) {

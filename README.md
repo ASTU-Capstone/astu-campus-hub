@@ -113,6 +113,7 @@ for preview deployments. Never expose production credentials to preview builds.
 | `JWT_SECRET` | A unique random secret of at least 32 characters |
 | `CRON_SECRET` | A different random secret of at least 32 characters for the daily reminder job |
 | `ADMIN_EMAIL` | Email for the first administrator |
+| `ADMIN_UNIVERSITY_ID` | Optional first administrator ID. Defaults to `ASTU-ADMIN` |
 | `ADMIN_PASSWORD` | A unique password of at least 16 characters for the first administrator |
 
 Set the variables in Vercel before deploying. Keep them server-side and out of Git.
@@ -120,7 +121,7 @@ Generate each secret separately with `node -e "console.log(require('node:crypto'
 Keep `JWT_SECRET` stable across deployments.
 
 After deploying, check `/api/health` for `"status":"ok"`, sign in with the administrator email,
-refresh the page, and create a publisher account under **Users & Roles**. Remove the two
+refresh the page, and create a publisher account under **Users & Roles**. Remove the
 bootstrap admin variables once an active administrator exists. Redeploying never resets
 an existing administrator's password. The daily reminder job runs at 03:00 UTC and
 students also receive due reminders when their inbox refreshes.
