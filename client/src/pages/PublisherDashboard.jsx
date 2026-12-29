@@ -1,4 +1,5 @@
 import { PublisherActivity } from '../components/Engagement';
+import ModerationActions from '../components/ModerationActions';
 import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -33,6 +34,12 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loadingNotices, setLoadingNotices] = useState(true);
+
+  function handleModeration(updated) {
+    setError('');
+    setMessage(updated.status === 'rejected' ? 'Announcement rejected.' : 'Announcement withdrawn.');
+    loadData().catch(error => setError(error.message));
+  }
 
   const loadData = useCallback(async () => {
     setLoadingNotices(true);
@@ -121,11 +128,11 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
         event_date: form.event_date ? new Date(form.event_date).toISOString() : null,
       };
       if (editingId) {
-        await apiRequest(`/announcements/${editingId}`, {
+        const { announcement } = await apiRequest(`/announcements/${editingId}`, {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
-        setMessage('Announcement updated and published.');
+        setMessage(announcement.status === 'rejected' ? 'Changes saved. This announcement remains rejected.' : 'Announcement updated and published.');
       } else {
         await apiRequest('/announcements', {
           method: 'POST',
@@ -380,7 +387,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
 
             <div style={{ display: 'flex', gap: '0.65rem' }}>
               <button className="btn btn-primary" type="submit">
-                {editingId ? t("Save & Publish") : t("Publish Announcement")}
+                {editingId ? t("Save changes") : t("Publish Announcement")}
               </button>
               <button className="btn btn-outline" type="button" onClick={() => setShowForm(false)}>
                 {t("Cancel")}
@@ -428,9 +435,13 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                 <button className="btn btn-outline btn-sm" onClick={(e) => openEdit(n, e)}>
                   <Edit3 size={14} /> {t("Edit")}
                 </button>
-                <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
-                  <Trash2 size={14} /> {t("Withdraw")}
-                </button>
+                {adminMode ? (
+                  <ModerationActions notice={n} onComplete={handleModeration} />
+                ) : (
+                  <button className="btn btn-outline btn-sm" onClick={(e) => handleWithdraw(n.id, e)}>
+                    <Trash2 size={14} /> {t("Withdraw")}
+                  </button>
+                )}
               </div>
             )}
           </div>

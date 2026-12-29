@@ -37,7 +37,8 @@ function registrationOpen(notice) {
 router.get('/me', student, route(async ({ user }, res, db) => {
   const preferences = await db.get(
     'SELECT important, deadlines, reminders FROM student_preferences WHERE student_id = ?', [user.id]);
-  const activity = await db.query('SELECT * FROM student_activity WHERE student_id = ?', [user.id]);
+  const activity = await db.query(`SELECT s.* FROM student_activity s JOIN announcements a ON a.id = s.announcement_id
+    WHERE s.student_id = ? AND a.status NOT IN ('withdrawn', 'rejected')`, [user.id]);
   const visibility = audienceFilter(user);
   const notices = await db.query(
     `${BASE_SELECT} WHERE a.status = 'published' AND ${visibility.sql}`,

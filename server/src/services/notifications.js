@@ -50,6 +50,7 @@ export async function notifyAuthorReview(announcement, decision, reviewNote) {
   const title =
     decision === 'published'
       ? `Approved & Published: ${announcement.title}`
+      : decision === 'withdrawn' ? `Withdrawn: ${announcement.title}`
       : `Revision Needed / Rejected: ${announcement.title}`;
   const message =
     decision === 'published'

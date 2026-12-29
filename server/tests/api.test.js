@@ -168,6 +168,59 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
     assert.equal(updateRes.status, 400);
   });
 
+  it('requires admin reasons, notifies the author and hides moderated notices', async () => {
+    const headersFor = async email => ({ Authorization: `Bearer ${await loginAs(email)}` });
+    const admin = await headersFor('admin@astu.edu.et');
+    const author = await headersFor('publisher@astu.edu.et');
+    const peer = await headersFor('osa.pub@astu.edu.et');
+    const student = await headersFor('student@astu.edu.et');
+    const post = (path, headers, body) => api(path, { method: 'POST', headers, body: JSON.stringify(body) });
+    const inbox = async headers => (await api('/api/notifications', { headers })).data.notifications;
+
+    for (const [route, status] of [['withdraw', 'withdrawn'], ['review', 'rejected']]) {
+      const created = await post('/api/announcements', author, {
+        title: `Test ${status}`, description: 'Moderation test', category_id: 5,
+        department_id: 2, audience_type: 'campus', is_important: true,
+      });
+      assert.equal(created.status, 201);
+      const { id } = created.data.announcement;
+      const path = `/api/announcements/${id}`;
+      const endpoint = `${path}/${route}`;
+      const matches = n => n.announcement_id === id;
+      assert.ok((await inbox(student)).some(matches));
+      const decision = route === 'review' ? 'reject' : 'withdraw';
+      for (const reason of [undefined, '   ', {}]) {
+        assert.equal((await post(endpoint, admin, { decision, reason })).status, 400);
+      }
+      const body = { decision, reason: '  Incorrect date  ' };
+      assert.equal((await post(endpoint, peer, body)).status, 403);
+      const result = await post(endpoint, admin, body);
+      assert.equal(result.status, 200);
+      assert.equal(result.data.announcement.status, status);
+      assert.equal((await post(endpoint, admin, body)).status, 409);
+      for (const headers of [admin, author]) {
+        const detail = await api(path, { headers });
+        assert.equal(detail.data.announcement.review_note, 'Incorrect date');
+      }
+      for (const headers of [{}, student, peer]) {
+        assert.equal((await api(path, { headers })).status, 403);
+        const feed = await api(`/api/announcements?status=${status}`, { headers });
+        assert.ok(!feed.data.announcements.some(a => a.id === id));
+      }
+      assert.ok(!(await inbox(student)).some(matches));
+      assert.ok(!(await inbox(peer)).some(matches));
+      const updates = (await inbox(author)).filter(matches);
+      assert.equal(updates.length, 1);
+      assert.match(updates[0].message, /Incorrect date/);
+      assert.ok(updates[0].title.toLowerCase().includes(status));
+      if (status === 'rejected') {
+        const edit = await api(path, { method: 'PATCH', headers: author, body: JSON.stringify({ title: 'Correction' }) });
+        assert.equal(edit.data.announcement.status, 'rejected');
+        assert.equal((await api(path)).status, 403);
+      }
+    }
+  });
+
   it('allows publisher to publish directly without admin approval, edit, and trigger notifications', async () => {
     const publisherToken = await loginAs('publisher@astu.edu.et');
     const studentToken = await loginAs('student@astu.edu.et');

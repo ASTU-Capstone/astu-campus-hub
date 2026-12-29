@@ -1,3 +1,4 @@
+import ModerationActions from '../components/ModerationActions';
 import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -30,6 +31,12 @@ export default function AdminDashboard({ onSelectNotice }) {
     role: 'student',
     department_id: '',
   });
+
+  function handleModeration(updated) {
+    setErr('');
+    setMsg(updated.status === 'rejected' ? 'Announcement rejected.' : 'Announcement withdrawn.');
+    loadAll().catch(error => setErr(error.message));
+  }
 
   const loadAll = useCallback(async () => {
     const [actRes, usrRes, deptRes, catRes, annRes] = await Promise.all([
@@ -245,11 +252,14 @@ export default function AdminDashboard({ onSelectNotice }) {
                     <td><span className={`badge badge-${a.status}`}>{t(a.status)}</span></td>
                     <td>{formatDate(language, a.publication_date || a.created_at)}</td>
                     <td>
-                      {a.status !== 'archived' && (
-                        <button className="btn btn-outline btn-sm" onClick={() => handleArchive(a.id)}>
-                          <Archive size={14} /> {t("Archive")}
-                        </button>
-                      )}
+                      <div className="moderation-buttons">
+                        <ModerationActions notice={a} onComplete={handleModeration} />
+                        {a.status !== 'archived' && (
+                          <button className="btn btn-outline btn-sm" onClick={() => handleArchive(a.id)}>
+                            <Archive size={14} /> {t("Archive")}
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

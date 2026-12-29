@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
   }, [refreshMe]);
 
   useEffect(() => {
-    if (user?.role !== 'student') return;
+    if (!user?.id) return;
     const timer = setInterval(loadNotifications, 60000);
     return () => clearInterval(timer);
   }, [user?.id, user?.role, loadNotifications]);

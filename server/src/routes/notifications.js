@@ -17,10 +17,12 @@ router.get('/', async (req, res, next) => {
       `SELECT n.*, a.status AS announcement_status, a.deadline_date, a.event_date
        FROM notifications n
        JOIN announcements a ON n.announcement_id = a.id
-       WHERE n.user_id = ? ${visibility.sql ? `AND ${visibility.sql}` : ''}
+       WHERE n.user_id = ?
+         AND (a.status = 'published' OR n.user_id = a.author_id OR ? = 'admin')
+         ${visibility.sql ? `AND ${visibility.sql}` : ''}
        ORDER BY n.created_at DESC
        LIMIT 50`,
-      [req.user.id, ...visibility.params]
+      [req.user.id, req.user.role, ...visibility.params]
     );
 
     const unreadCount = notifications.filter((n) => !n.is_read).length;

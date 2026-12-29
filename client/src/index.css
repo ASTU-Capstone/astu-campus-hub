@@ -2579,7 +2579,18 @@ button.dashboard-metric:hover { transform: translateY(-2px); border-color: #a8bd
 .managed-notice .notice-card { flex: 1; border: 0; box-shadow: none; }
 .managed-notice .notice-card:hover { transform: none; background: #f7faff; }
 .managed-notice .notice-desc { -webkit-line-clamp: 2; }
-.notice-actions { display: flex; gap: .6rem; padding-left: 1.2rem; border-left: 1px solid var(--border); }
+.moderation-buttons { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.moderation-dialog {
+  margin: auto; width: min(92vw, 28rem); padding: 1.5rem; border: 0; border-radius: 1rem;
+  text-align: left; white-space: normal; overflow-wrap: anywhere; color: #172554;
+}
+.moderation-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+.moderation-dialog form { display: grid; gap: 1rem; }
+.moderation-dialog textarea {
+  display: block; width: 100%; margin-top: .5rem; padding: .75rem; font: inherit;
+  resize: vertical; border: 1px solid #94a3b8; border-radius: .5rem;
+}
+.notice-actions { display: flex; flex-wrap: wrap; gap: .6rem; padding-left: 1.2rem; border-left: 1px solid var(--border); }
 .notice-actions .btn:last-child { color: #ae3036; border-color: #f4d6d8; }
 .notice-actions .btn:last-child:hover { background: #fff2f2; }
 .dashboard-page .form-row > * { min-width: 0; }

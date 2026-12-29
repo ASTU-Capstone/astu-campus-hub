@@ -305,7 +305,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
     } = req.body || {};
 
     const nowIso = new Date().toISOString();
-    const nextStatus = ['pending', 'rejected'].includes(existing.status) ? 'published' : existing.status;
+    const nextStatus = existing.status === 'pending' ? 'published' : existing.status;
     const nextPubDate = existing.publication_date || (nextStatus === 'published' ? nowIso : null);
     const nextAudienceType = audience_type ?? existing.audience_type;
     const nextAudienceDepartmentId = audience_department_id !== undefined
@@ -321,7 +321,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
       return res.status(400).json({ error: 'Invalid source department.' });
     }
 
-    await db.run(
+    const editResult = await db.run(
       `UPDATE announcements
        SET title = ?,
            description = ?,
@@ -337,7 +337,7 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
            status = ?,
            publication_date = ?,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?`,
+       WHERE id = ? AND status = ?`,
       [
         title !== undefined ? String(title).trim() : existing.title,
         description !== undefined ? String(description).trim() : existing.description,
@@ -353,8 +353,10 @@ router.patch('/:id', authenticate, authorizeRoles('publisher', 'admin'), async (
         nextStatus,
         nextPubDate,
         id,
+        existing.status,
       ]
     );
+    if (!editResult.changes) return res.status(409).json({ error: 'Announcement status changed. Refresh and try again.' });
 
     const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
     await logActivity({
@@ -378,7 +380,10 @@ router.post('/:id/withdraw', authenticate, authorizeRoles('publisher', 'admin'),
     const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
     if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
 
-    if (req.user.role === 'publisher' && existing.author_id !== req.user.id) {
+    if (req.user.role === 'admin') {
+      return await moderate(req, res, existing, 'withdraw');
+    }
+    if (existing.author_id !== req.user.id) {
       return res.status(403).json({ error: 'Publishers can only withdraw their own announcements.' });
     }
 
@@ -405,57 +410,53 @@ router.post('/:id/withdraw', authenticate, authorizeRoles('publisher', 'admin'),
 router.post('/:id/review', authenticate, authorizeRoles('admin'), async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const { decision, review_note } = req.body || {};
+    const { decision } = req.body || {};
     if (!['approve', 'reject'].includes(decision)) {
       return res.status(400).json({ error: "Decision must be 'approve' or 'reject'." });
     }
-
-    if (decision === 'reject' && (!review_note || !String(review_note).trim())) {
-      return res.status(400).json({ error: 'A review note is required when rejecting an announcement.' });
-    }
-
-    const db = getDb();
-    const existing = await db.get('SELECT * FROM announcements WHERE id = ?', [id]);
+    const existing = await getDb().get('SELECT * FROM announcements WHERE id = ?', [id]);
     if (!existing) return res.status(404).json({ error: 'Announcement not found.' });
-
-    const nowIso = new Date().toISOString();
-    const nextStatus = decision === 'approve' ? 'published' : 'rejected';
-
-    await db.run(
-      `UPDATE announcements
-       SET status = ?,
-           reviewer_id = ?,
-           review_note = ?,
-           reviewed_at = ?,
-           publication_date = CASE WHEN ? = 'published' THEN ? ELSE publication_date END,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?`,
-      [nextStatus, req.user.id, review_note ? String(review_note).trim() : null, nowIso, nextStatus, nowIso, id]
-    );
-
-    const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [id]);
-
-    await logActivity({
-      userId: req.user.id,
-      action: decision === 'approve' ? 'announcement_approved' : 'announcement_rejected',
-      entityType: 'announcement',
-      entityId: id,
-      details:
-        decision === 'approve'
-          ? `Approved and published "${updated.title}"`
-          : `Rejected "${updated.title}": ${review_note}`,
-    });
-
-    await notifyAuthorReview(updated, nextStatus, review_note);
-    if (nextStatus === 'published') {
-      await notifyOnPublish(updated);
-    }
-
-    res.json({ announcement: updated });
+    return await moderate(req, res, existing, decision);
   } catch (err) {
     next(err);
   }
 });
+
+async function moderate(req, res, existing, decision) {
+  const input = req.body?.reason ?? req.body?.review_note;
+  const reason = typeof input === 'string' ? input.trim() : '';
+  if (decision !== 'approve' && !reason) {
+    return res.status(400).json({ error: 'A reason is required.' });
+  }
+  if (decision !== 'approve' && !['published', 'pending'].includes(existing.status)) {
+    return res.status(409).json({ error: 'This announcement is no longer active.' });
+  }
+
+  const db = getDb();
+  const status = { approve: 'published', reject: 'rejected', withdraw: 'withdrawn' }[decision];
+  const now = new Date().toISOString();
+  const result = await db.run(
+    `UPDATE announcements
+     SET status = ?, reviewer_id = ?, review_note = ?, reviewed_at = ?,
+         publication_date = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE id = ? AND status = ?`,
+    [status, req.user.id, reason || null, now, decision === 'approve' ? now : existing.publication_date,
+      existing.id, existing.status]
+  );
+  if (!result.changes) return res.status(409).json({ error: 'Announcement status changed. Refresh and try again.' });
+
+  await notifyAuthorReview(existing, status, reason);
+  await logActivity({
+    userId: req.user.id,
+    action: decision === 'approve' ? 'announcement_approved' : `announcement_${status}`,
+    entityType: 'announcement',
+    entityId: existing.id,
+    details: decision === 'approve' ? `Approved and published "${existing.title}"` : `${status}: "${existing.title}" - ${reason}`,
+  });
+  const updated = await db.get(`${BASE_SELECT} WHERE a.id = ?`, [existing.id]);
+  if (status === 'published') await notifyOnPublish(updated);
+  res.json({ announcement: updated });
+}
 
 router.post('/:id/archive', authenticate, authorizeRoles('admin'), async (req, res, next) => {
   try {
