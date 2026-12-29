@@ -118,12 +118,16 @@ export default function AuthModal({ isOpen, onClose }) {
                 <div className="form-group">
                   <label>{t("University ID")}</label>
                   <input
-                    className="input"
-                    value={universityId}
-                    onChange={(e) => setUniversityId(e.target.value)}
-                    placeholder="UGR/12345/16"
-                    required
-                  />
+  className="input"
+  value={universityId}
+  onChange={(e) => setUniversityId(e.target.value)}
+  placeholder="UGR/12345/16"
+  pattern="[Uu][Gg][Rr]/[0-9]{5}/[0-9]{2}"
+  title="Student ID must look like UGR/12345/16"
+  required
+/>
+                   
+                  
                 </div>
                 <div className="form-group">
                   <label>{t("Full Name")}</label>
