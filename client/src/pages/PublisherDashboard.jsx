@@ -8,6 +8,20 @@ import { apiRequest } from '../api';
 import NoticeCard from '../components/NoticeCard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
+const newAnnouncement = {
+  title: '',
+  description: '',
+  category_id: '',
+  department_id: '',
+  audience_type: 'campus',
+  audience_department_id: '',
+  audience_college_id: '',
+  source_office: '',
+  is_important: false,
+  deadline_date: '',
+  event_date: '',
+};
+
 export default function PublisherDashboard({ onSelectNotice, adminMode = false }) {
   const { t } = useLanguage();
   const titleRef = React.useRef(null);
@@ -18,19 +32,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   const [departments, setDepartments] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    category_id: '',
-    department_id: '',
-    audience_type: 'department',
-    audience_department_id: '',
-    audience_college_id: '',
-    source_office: '',
-    is_important: false,
-    deadline_date: '',
-    event_date: '',
-  });
+  const [form, setForm] = useState(newAnnouncement);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loadingNotices, setLoadingNotices] = useState(true);
@@ -69,19 +71,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
   }, [showForm, editingId]);
 
   const resetForm = () => {
-    setForm({
-      title: '',
-      description: '',
-      category_id: categories[0]?.id || '',
-      department_id: departments[0]?.id || '',
-      audience_type: 'department',
-      audience_department_id: departments[0]?.id || '',
-      audience_college_id: '',
-      source_office: '',
-      is_important: false,
-      deadline_date: '',
-      event_date: '',
-    });
+    setForm({ ...newAnnouncement, category_id: categories[0]?.id || '' });
     setEditingId(null);
   };
 
@@ -177,7 +167,7 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
       code: department.college_code,
     }])).values()];
   const selectedAudience = form.audience_type === 'campus'
-    ? 'Campus-wide'
+    ? 'All Departments'
     : form.audience_type === 'college'
       ? colleges.find((college) => String(college.id) === String(form.audience_college_id))?.name || 'Select College'
       : departments.find((department) => String(department.id) === String(form.audience_department_id))?.name || 'Select Department';
@@ -266,15 +256,16 @@ export default function PublisherDashboard({ onSelectNotice, adminMode = false }
                     setForm({
                       ...form,
                       audience_type,
-                      audience_department_id: audience_type === 'department' ? (departments[0]?.id || '') : '',
-                      audience_college_id: audience_type === 'college' ? (colleges[0]?.id || '') : '',
+                      department_id: editingId ? form.department_id : '',
+                      audience_department_id: '',
+                      audience_college_id: '',
                     });
                   }}
                   required
                 >
+                  <option value="campus">{t("All Departments")}</option>
                   <option value="department">{t("Department")}</option>
                   <option value="college">{t("College")}</option>
-                  <option value="campus">{t("Campus-wide")}</option>
                 </select>
                 <small style={{ display: 'block', marginTop: '0.35rem', color: '#64748b' }}>
                   {t(audienceHint)}
