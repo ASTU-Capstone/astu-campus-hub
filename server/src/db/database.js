@@ -28,6 +28,44 @@ export function getDb() {
   return dbAdapter;
 }
 
+function ensureSqliteNotifications(sqlite) {
+  const schema = `
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      type TEXT NOT NULL CHECK(type IN ('important_notice', 'deadline_reminder', 'approval_update', 'feedback_reply')),
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `;
+  const existing = sqlite.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'notifications'").get();
+  if (!existing || existing.sql.includes("'feedback_reply'")) {
+    sqlite.exec(schema);
+    return;
+  }
+  // SQLite requires a table rebuild to extend the type check. Engagement indexes are created below.
+  sqlite.exec(`
+    BEGIN IMMEDIATE;
+    ALTER TABLE notifications RENAME TO previous_notifications;
+    ${schema}
+    INSERT INTO notifications (id, user_id, announcement_id, title, message, type, is_read, created_at)
+      SELECT id, user_id, announcement_id, title, message, type, is_read, created_at FROM previous_notifications;
+    DROP TABLE previous_notifications;
+    COMMIT;
+  `);
+}
+
+// Run inside the feedback update so a failed or duplicate reply cannot generate a notification.
+const replyNotification = `
+  INSERT INTO notifications (user_id, announcement_id, type, title, message, is_read)
+  SELECT NEW.student_id, NEW.announcement_id, 'feedback_reply',
+         'Publisher reply: ' || substr(title, 1, 230), NEW.reply, 0
+  FROM announcements WHERE id = NEW.announcement_id;
+`;
+
 function migrateSqliteRoles(sqlite) {
   const schema = sqlite.prepare(
     "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'"
@@ -118,6 +156,18 @@ export async function initDb(options = {}) {
     );
     await pool.query(schemaSql);
     await pool.query(engagementSchema);
+    await pool.query(`
+      CREATE OR REPLACE FUNCTION notify_feedback_reply() RETURNS trigger AS $$
+      BEGIN
+        ${replyNotification}
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+      DROP TRIGGER IF EXISTS feedback_reply_notification ON student_activity;
+      CREATE TRIGGER feedback_reply_notification AFTER UPDATE OF reply ON student_activity
+        FOR EACH ROW WHEN (OLD.reply IS NULL AND NEW.reply IS NOT NULL AND NEW.submitted_at IS NOT NULL)
+        EXECUTE FUNCTION notify_feedback_reply();
+    `);
     await pool.query(sessionSchema);
     await seedIfEmpty(adapter);
     dbAdapter = adapter;
@@ -200,17 +250,6 @@ export async function initDb(options = {}) {
       updated_at TEXT DEFAULT (datetime('now'))
     );
 
-    CREATE TABLE IF NOT EXISTS notifications (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
-      title TEXT NOT NULL,
-      message TEXT NOT NULL,
-      type TEXT NOT NULL CHECK(type IN ('important_notice', 'deadline_reminder', 'approval_update')),
-      is_read INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
-
     CREATE TABLE IF NOT EXISTS chat_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -280,7 +319,15 @@ export async function initDb(options = {}) {
   };
 
   const hadPublisherRole = migrateSqliteRoles(sqlite);
+  ensureSqliteNotifications(sqlite);
   sqlite.exec(engagementSchema);
+  sqlite.exec(`
+    CREATE TRIGGER IF NOT EXISTS feedback_reply_notification AFTER UPDATE OF reply ON student_activity
+    WHEN OLD.reply IS NULL AND NEW.reply IS NOT NULL AND NEW.submitted_at IS NOT NULL
+    BEGIN
+      ${replyNotification}
+    END;
+  `);
   sqlite.exec(sessionSchema);
   await sqlite.prepare("UPDATE users SET role = 'admin' WHERE role = 'reviewer'").run();
   if (!hadPublisherRole) {

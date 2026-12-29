@@ -89,10 +89,14 @@ CREATE TABLE IF NOT EXISTS notifications (
   announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
   title VARCHAR(255) NOT NULL,
   message TEXT NOT NULL,
-  type VARCHAR(30) NOT NULL CHECK (type IN ('important_notice', 'deadline_reminder', 'approval_update')),
+  type VARCHAR(30) NOT NULL,
   is_read INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
+ALTER TABLE notifications ADD CONSTRAINT notifications_type_check
+  CHECK (type IN ('important_notice', 'deadline_reminder', 'approval_update', 'feedback_reply'));
 
 CREATE TABLE IF NOT EXISTS activity_logs (
   id SERIAL PRIMARY KEY,

@@ -75,6 +75,43 @@ test('only students can save and submit private feedback, only the author can re
   await call(student, path, 'PUT', { action: 'feedback', rating: 4 }, 404);
 });
 
+test('a reply creates one private inbox item only for the student who submitted the feedback', async () => {
+  const id = await publish({ audience_type: 'campus', audience_department_id: null });
+  const path = '/engagement/' + id;
+  const inbox = async token => (await call(token, '/notifications')).notifications
+    .filter(n => n.announcement_id === id && n.type === 'feedback_reply');
+  for (const token of [peer, student]) {
+    await call(token, path, 'PUT', { action: 'feedback', rating: 5, comment: token === peer ? 'Peer' : 'Original' });
+  }
+  const rows = async token => (await call(token, publisher)).rows.filter(r => r.announcement_id === id);
+  const original = (await rows(owner)).find(row => row.comment_text === 'Original');
+  const target = publisher + '/' + id + '/' + original.student_id;
+  const reply = 'Private reply for the original student';
+  const body = { action: 'reply', submitted_at: original.submitted_at, reply };
+  await call(other, target, 'POST', body, 409);
+  await call(owner, target, 'POST', { ...body, submitted_at: 'stale' }, 409);
+  assert.deepEqual(await inbox(student), []);
+  await call(owner, target, 'POST', body);
+  await call(owner, target, 'POST', body, 409);
+  const alerts = await inbox(student);
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0].message, reply);
+  assert.equal(alerts[0].is_read, 0);
+  assert.ok((await rows(owner)).some(r => r.reply === reply));
+  assert.equal((await call(student, path)).engagement.reply, reply);
+  assert.equal((await call(peer, path)).engagement.reply, null);
+  const admin = await login('admin');
+  for (const token of [peer, other, owner, admin]) assert.deepEqual(await inbox(token), []);
+  for (const token of [other, admin]) assert.deepEqual(await rows(token), []);
+  await call(null, '/notifications', 'GET', undefined, 401);
+  assert.ok(!JSON.stringify(await call(null, '/announcements/' + id)).includes(reply));
+  const read = '/notifications/' + alerts[0].id + '/read';
+  await call(peer, read, 'PATCH');
+  assert.equal((await inbox(student))[0].is_read, 0);
+  await call(student, read, 'PATCH');
+  assert.equal((await inbox(student))[0].is_read, 1);
+});
+
 test('reminders respect preferences, registration dates and cancellation', async () => {
   const prefs = '/engagement/preferences';
   await call(student, prefs, 'PUT', { important: 0, deadlines: 0, reminders: 0 });

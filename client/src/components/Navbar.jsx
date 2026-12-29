@@ -29,7 +29,7 @@ export default function Navbar({
   workspaceMode = false,
 }) {
   const { t, language, setLanguage } = useLanguage();
-  const { user, logout, notifications, unreadCount, markNotificationRead, markAllRead } = useAuth();
+  const { user, logout, notifications, loadNotifications, unreadCount, markNotificationRead, markAllRead } = useAuth();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -161,7 +161,10 @@ export default function Navbar({
                 <button
                   className="nav-btn"
                   aria-label={t("Notifications")}
-                  onClick={() => setNotifOpen((o) => !o)}
+                  onClick={() => {
+                    if (!notifOpen) loadNotifications();
+                    setNotifOpen((o) => !o);
+                  }}
                 >
                   <Bell size={18} />
                   {unreadCount > 0 && <span className="notif-badge">{unreadCount}</span>}
@@ -189,7 +192,7 @@ export default function Navbar({
                             onClick={() => handleNotifClick(n)}
                           >
                             <div className="notif-item-title">{notificationText(n.title)}</div>
-                            <div className="notif-item-msg">{notificationText(n.message)}</div>
+                            <div className="notif-item-msg">{n.type === 'feedback_reply' ? n.message : notificationText(n.message)}</div>
                           </div>
                         ))
                       )}

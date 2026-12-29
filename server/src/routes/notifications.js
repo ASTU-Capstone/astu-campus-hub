@@ -20,7 +20,7 @@ router.get('/', async (req, res, next) => {
        WHERE n.user_id = ?
          AND (a.status = 'published' OR n.user_id = a.author_id OR ? = 'admin')
          ${visibility.sql ? `AND ${visibility.sql}` : ''}
-       ORDER BY n.created_at DESC
+       ORDER BY n.created_at DESC, n.id DESC
        LIMIT 50`,
       [req.user.id, req.user.role, ...visibility.params]
     );

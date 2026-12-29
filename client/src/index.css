@@ -354,6 +354,8 @@ textarea {
 }
 
 .notif-item-msg {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: 0.78rem;
   color: var(--text-muted);
 }
