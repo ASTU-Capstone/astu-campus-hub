@@ -1,11 +1,10 @@
 import DashboardBanner, { Metric } from '../components/DashboardBanner';
 import { useLanguage } from '../Language';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Archive, Plus, LayoutGrid, Send, ListChecks, Files, Users, Building2, Clock3, CircleX, Activity } from 'lucide-react';
+import { Archive, Plus, LayoutGrid, Send, Files, Users, Building2, CircleX, Activity } from 'lucide-react';
 import { apiRequest } from '../api';
 import { formatDate } from '../components/NoticeCard';
 import PublisherDashboard from './PublisherDashboard';
-import ReviewerDashboard from './ReviewerDashboard';
 import DepartmentSelect from '../components/DepartmentSelect';
 
 export default function AdminDashboard({ onSelectNotice }) {
@@ -49,7 +48,7 @@ export default function AdminDashboard({ onSelectNotice }) {
   }, []);
 
   useEffect(() => {
-    if (tab !== 'publish' && tab !== 'review') {
+    if (tab !== 'publish') {
       loadAll().catch((e) => setErr(e.message));
     }
   }, [loadAll, tab]);
@@ -163,7 +162,6 @@ export default function AdminDashboard({ onSelectNotice }) {
         {[
           ['overview', t("Overview & Logs"), LayoutGrid],
           ['publish', t("Publish Notices"), Send],
-          ['review', t("Review Queue"), ListChecks],
           ['announcements', t("All Announcements"), Files],
           ['users', t("Users & Roles"), Users],
           ['taxonomy', t("Departments & Categories"), Building2],
@@ -180,13 +178,11 @@ export default function AdminDashboard({ onSelectNotice }) {
       </div>
 
       {tab === 'publish' && <PublisherDashboard adminMode onSelectNotice={onSelectNotice} />}
-      {tab === 'review' && <ReviewerDashboard onSelectNotice={onSelectNotice} />}
 
       {tab === 'overview' && stats && (
         <>
           <div className="dashboard-metrics admin-metrics">
             <Metric icon={Files} count={stats.announcements.published} label={t("Published Notices")} onClick={() => setTab('announcements')} />
-            <Metric icon={Clock3} count={stats.announcements.pending} label={t("Pending Approval")} onClick={() => setTab('review')} />
             <Metric icon={CircleX} count={stats.announcements.rejected} label={t("Rejected")} />
             <Metric icon={Users} count={stats.activeUsers} label={t("Active Users")} onClick={() => setTab('users')} />
             <Metric icon={Building2} count={stats.departments} label={t("Departments")} onClick={() => setTab('taxonomy')} />
