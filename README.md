@@ -143,3 +143,17 @@ Run these commands from the repository root.
 The [chat route](server/src/routes/chat.js) imports the matching engine from the client source tree. Keep both directories together when deploying the API. Serve the client build separately and route `/api` requests to Express.
 
 [Software requirements specification (.docx)](doc/Modified_SRS_Digital_Campus_Notice_Event_Aggregator.docx)
+
+## Development team
+
+| # | Developer | Student ID |
+| --- | --- | --- |
+| 1 | Segni Nadew | ugr/31205/15 |
+| 2 | Helen Demeke | ugr/30645/15 |
+| 3 | Tsegereda Muluget | ugr/31324/15 |
+| 4 | Mehalet Zena | ugr/30851/15 |
+| 5 | Deressa Fufa | ugr/30410/15 |
+| 6 | Kalikidan Tadesse | ugr/30750/15 |
+| 7 | Hlina Ashenafi | ugr/30686/15 |
+| 8 | Yoseph Ayalew | ugr/31462/15 |
+| 9 | Tinbite Ermiyas | ugr/31309/15 |
