@@ -50,6 +50,27 @@ describe('Digital Campus Notice & Event Aggregator API', () => {
     if (db) await db.close();
   });
 
+  it('validates student IDs and rejects duplicates after normalization', async () => {
+    let attempt = 0;
+    const register = university_id => api('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        university_id, full_name: 'Registration Test', password: 'Password123!',
+        email: 'registration' + (++attempt) + '@astu.edu.et', department_id: 4,
+      }),
+    });
+    for (const id of [['UGR/99993/16'], 123, null, 'UGR/1234/16', 'UGR/12345/14', 'STF/12345/16']) {
+      assert.equal((await register(id)).status, 400);
+    }
+    for (const id of ['UGR/99991/15', ' ugr/99992/16 ']) {
+      const { status, data } = await register(id);
+      assert.equal(status, 201);
+      assert.equal(data.user.university_id, id.trim().toUpperCase());
+      assert.ok(data.token);
+    }
+    assert.equal((await register('uGr/99992/16')).status, 409);
+  });
+
   it('persists browser sessions without renewing expiry and revokes them on logout', async () => {
     const login = async () => {
       const response = await fetch(baseUrl + '/api/auth/login', {

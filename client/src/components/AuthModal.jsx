@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api';
 import DepartmentSelect from './DepartmentSelect';
 
+const STUDENT_ID_PATTERN = /^UGR\/\d{5}\/(?:1[5-9]|[2-9]\d)$/;
+const STUDENT_ID_HINT = 'Use UGR/12345/15 format with admission year 2015 or later.';
+
 export default function AuthModal({ isOpen, onClose }) {
   const { t } = useLanguage();
   const { login, register } = useAuth();
@@ -37,8 +40,13 @@ export default function AuthModal({ isOpen, onClose }) {
       if (mode === 'login') {
         await login(identifier, password);
       } else {
+        const studentId = universityId.trim().toUpperCase();
+        if (!STUDENT_ID_PATTERN.test(studentId)) {
+          setError(STUDENT_ID_HINT);
+          return;
+        }
         await register({
-          university_id: universityId,
+          university_id: studentId,
           full_name: fullName,
           email,
           password,
@@ -122,6 +130,8 @@ export default function AuthModal({ isOpen, onClose }) {
                     value={universityId}
                     onChange={(e) => setUniversityId(e.target.value)}
                     placeholder="UGR/12345/16"
+                    pattern="\s*[Uu][Gg][Rr]/[0-9]{5}/(1[5-9]|[2-9][0-9])\s*"
+                    title={t(STUDENT_ID_HINT)}
                     required
                   />
                 </div>

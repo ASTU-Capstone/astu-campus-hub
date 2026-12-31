@@ -6,6 +6,7 @@ import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { logActivity } from '../services/audit.js';
 
 const router = express.Router();
+const STUDENT_ID_PATTERN = /^UGR\/\d{5}\/(?:1[5-9]|[2-9]\d)$/;
 
 router.post('/login', async (req, res, next) => {
   try {
@@ -52,6 +53,10 @@ router.post('/register', async (req, res, next) => {
     if (!university_id || !full_name || !email || !password) {
       return res.status(400).json({ error: 'University ID, full name, email, and password are required.' });
     }
+    const studentId = typeof university_id === 'string' ? university_id.trim().toUpperCase() : '';
+    if (!STUDENT_ID_PATTERN.test(studentId)) {
+      return res.status(400).json({ error: 'Use UGR/12345/15 format with admission year 2015 or later.' });
+    }
     if (String(password).length < 8) {
       return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
     }
@@ -59,7 +64,7 @@ router.post('/register', async (req, res, next) => {
     const db = getDb();
     const existing = await db.get(
       'SELECT id FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(university_id) = LOWER(?)',
-      [email.trim(), university_id.trim()]
+      [email.trim(), studentId]
     );
     if (existing) {
       return res.status(409).json({ error: 'An account with this email or university ID already exists.' });
@@ -70,7 +75,7 @@ router.post('/register', async (req, res, next) => {
     const result = await db.insert(
       `INSERT INTO users (university_id, full_name, email, password_hash, role, department_id, is_active)
        VALUES (?, ?, ?, ?, 'student', ?, 1)`,
-      [university_id.trim(), full_name.trim(), email.trim().toLowerCase(), passwordHash, department_id || null]
+      [studentId, full_name.trim(), email.trim().toLowerCase(), passwordHash, department_id || null]
     );
 
     const newUser = await db.get(
