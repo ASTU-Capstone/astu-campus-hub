@@ -184,6 +184,6 @@ The [chat route](server/src/routes/chat.js) imports the matching engine from the
 | 4 | Mehalet Zena | ugr/30851/15 |
 | 5 | Deressa Fufa | ugr/30410/15 |
 | 6 | Kalikidan Tadesse | ugr/30750/15 |
-| 7 | Hilina Ashenafi | ugr/30686/15 |
+| 7 | Hilina Ayalew | ugr/30686/15 |
 | 8 | Yoseph Ayalew | ugr/31462/15 |
 | 9 | Tinbite Ermiyas | ugr/31309/15 |
